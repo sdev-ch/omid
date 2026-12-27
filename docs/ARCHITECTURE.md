@@ -14,3 +14,5 @@ The differentiator is direct-path orchestration and transparent failure, not a n
 
 ## Release boundary
 Web preview first; native work after a repeatable browser smoke test and review of protocol boundaries. No universal-connectivity promise. No AI runtime required.
+
+The v3 same-epoch recovery extension restores a socket to a previously attached endpoint after all current paths fail during DATA. It uses the existing token, receipt and ledger formats. It does not introduce a new ALPN or solve unreachable peers. See [project record](PROJECT-RECORD.md) and [protocol index](PROTOCOLS.md).

@@ -25,3 +25,6 @@ Start with one known endpoint, learn an additional endpoint through authenticate
 ### Live path growth gate
 
 Execute `prove-live` and the native unit tests: establish a single endpoint; confirm first DATA; bind a new listener only then; learn it via a later DATA receipt; inject loss on the original socket after a subsequent commit; confirm four unique ordered messages, one suppressed duplicate, one failed path, and FINISH. Validate registration limits and stop on ambiguity. Run on Windows and Linux. Loopback evidence only.
+
+### Same-epoch recovery gate
+Execute `prove-recovery` on both CI operating systems. The only socket closes after the recipient commits DATA; a replacement must authenticate, join the same ledger, suppress the duplicate and confirm two ordered unique messages. Permanent receipt failure must stop within the recovery limit. Existing different-ledger, pin, wire bounds and browser regressions remain required. Controlled loopback only.

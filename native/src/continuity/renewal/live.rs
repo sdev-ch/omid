@@ -1,3 +1,7 @@
+// Copyright (c) 2026 SDEV / AIO contributors. Original project: https://github.com/sdev-ch/omid
+// SPDX-License-Identifier: AGPL-3.0-only
+// Current combined distribution; prior MIT grants remain valid for previously licensed material. See LICENSING.md.
+
 //! Live path growth over direct, mutually authenticated connections.
 //! v3 carries a bounded address snapshot in DATA receipts, not a directory.
 use super::*;
@@ -134,13 +138,15 @@ pub struct LiveReport{
     pub learned_paths:usize,
     pub new_attempts:usize,
     pub peak_paths:usize,
+    pub recovery_attempts:usize,
+    pub recovered_paths:usize,
 }
 /// Stateful sender, usable one message at a time. One logical session; only
 /// existing authenticated paths and bounded, in-band advertised additions.
 pub struct LiveSender<'a>{
     identity:&'a Identity,peer:&'a [u8],initial:Vec<SocketAddr>,policy:HintPolicy,
     session:SessionId,token:Token,timeout:Duration,paths:Vec<Path>,
-    attempted:HashSet<SocketAddr>,stopped:bool,report:LiveReport,
+    attempted:HashSet<SocketAddr>,verified:Vec<SocketAddr>,recovery_attempted:HashSet<SocketAddr>,stopped:bool,report:LiveReport,
 }
 impl<'a> LiveSender<'a>{
     pub fn connect(identity:&'a Identity,peer:&'a [u8],initial:&[SocketAddr],timeout:Duration,policy:HintPolicy)->Result<Self>{
@@ -155,8 +161,9 @@ impl<'a> LiveSender<'a>{
         if !hello.hints.is_empty(){return Err(invalid("v3 bootstrap must not contain hints").into());}
         let mut paths=attach_paths(paths,session,hello.token,timeout);
         paths.push(first);let count=paths.len();
-        Ok(Self{identity,peer,initial,policy,session,token:hello.token,timeout,paths,attempted,stopped:false,
-            report:LiveReport{initial_paths:count,learned_paths:0,new_attempts:0,peak_paths:count,
+        let verified=paths.iter().map(|p|p.address).collect();
+        Ok(Self{identity,peer,initial,policy,session,token:hello.token,timeout,paths,attempted,verified,recovery_attempted:HashSet::new(),stopped:false,
+            report:LiveReport{initial_paths:count,learned_paths:0,new_attempts:0,peak_paths:count,recovery_attempts:0,recovered_paths:0,
             delivery:SendReport{established_paths:count,confirmed:0,uncertain_sequence:None,finished:false,failed_paths:0,used_paths:Vec::new()}}})
     }
     pub fn report(&self)->&LiveReport{&self.report}
@@ -174,7 +181,27 @@ impl<'a> LiveSender<'a>{
         if let Ok(dialed)=connect_paths(self.identity,self.peer,&extra,self.timeout,LIVE_ALPN){
             let new=attach_paths(dialed,self.session,self.token,self.timeout);
             self.report.learned_paths+=new.len();self.report.delivery.established_paths+=new.len();
+            for path in &new{if !self.verified.contains(&path.address){self.verified.push(path.address);}}
             self.paths.extend(new);self.report.peak_paths=self.report.peak_paths.max(self.paths.len());
+        }
+    }
+    // Only previously attached endpoints; never create a new recipient ledger.
+    fn recover_paths(&mut self){
+        if !self.paths.is_empty(){return;}
+        let mut targets=Vec::new();
+        for &address in &self.verified{
+            if self.report.recovery_attempts>=MAX_PATHS{break;}
+            if self.recovery_attempted.insert(address){
+                targets.push(address);self.report.recovery_attempts+=1;
+            }
+        }
+        if targets.is_empty(){return;}
+        if let Ok(dialed)=connect_paths(self.identity,self.peer,&targets,self.timeout,LIVE_ALPN){
+            let restored=attach_paths(dialed,self.session,self.token,self.timeout);
+            self.report.recovered_paths+=restored.len();
+            self.report.delivery.established_paths+=restored.len();
+            self.paths=restored;
+            self.report.peak_paths=self.report.peak_paths.max(self.paths.len());
         }
     }
     /// True means the receiver acknowledged its in-memory commit. False means
@@ -186,7 +213,12 @@ impl<'a> LiveSender<'a>{
         let n=self.report.delivery.confirmed;
         let frame=Frame{kind:DATA,session:self.session,seq:n as u32,body:body.into()};
         let token=self.token;
-        if let Some(hints)=deliver_with(&mut self.paths,self.timeout,&mut self.report.delivery,|stream,budget|transact_live(stream,&frame,token,budget)){
+        let mut hints=deliver_with(&mut self.paths,self.timeout,&mut self.report.delivery,|stream,budget|transact_live(stream,&frame,token,budget));
+        if hints.is_none()&&self.paths.is_empty(){
+            self.recover_paths();
+            if !self.paths.is_empty(){hints=deliver_with(&mut self.paths,self.timeout,&mut self.report.delivery,|stream,budget|transact_live(stream,&frame,token,budget));}
+        }
+        if let Some(hints)=hints{
             self.report.delivery.confirmed+=1;
             self.expand(hints);Ok(true)
         }else{
@@ -248,9 +280,53 @@ pub fn prove_live_growth()->Result<ProofReport>{
         failed_paths:sent.delivery.failed_paths,duplicates:received.duplicates,unique:received.messages.len(),finished:received.finished&&sent.delivery.finished})
 }
 
+/// Controlled proof: replacement socket joins the same live receiver ledger.
+#[derive(Debug)]
+pub struct RecoveryProof{
+    pub initial:usize,pub recovered:usize,pub recovery_attempts:usize,
+    pub confirmed:usize,pub duplicates:usize,pub unique:usize,pub finished:bool,
+}
+pub fn prove_same_epoch_recovery()->Result<RecoveryProof>{
+    use std::sync::atomic::{AtomicBool,Ordering};
+    let alice=Identity::generate()?;let bob=Identity::generate()?;
+    let a_pin=alice.public_certificate().to_vec();let b_pin=bob.public_certificate().to_vec();
+    let listener=TcpListener::bind("127.0.0.1:0")?;let addr=listener.local_addr()?;
+    let (receiver,_control)=LiveReceiver::new(vec![listener])?;
+    let timeout=Duration::from_secs(2);
+    let server=thread::spawn(move||{
+        let lost=AtomicBool::new(false);
+        receiver.receive_inner(&bob,&a_pin,timeout,Duration::from_secs(12),|_,frame|{
+            !(frame.kind==DATA&&frame.seq==0&&!lost.swap(true,Ordering::SeqCst))
+        })
+    });
+    let outcome=(||->Result<LiveReport>{
+        let mut sender=LiveSender::connect(&alice,&b_pin,&[addr],timeout,HintPolicy::KnownIpOnly)?;
+        if !sender.send("recover same session")?||!sender.send("continued")?||!sender.finish()?{
+            return Err(invalid("recovery proof incomplete").into());
+        }
+        Ok(sender.report)
+    })();
+    let received=server.join().map_err(|_|invalid("proof receiver panic"))??;
+    let sent=outcome?;
+    if sent.initial_paths!=1||sent.recovered_paths!=1||sent.recovery_attempts!=1||
+       sent.delivery.failed_paths!=1||sent.delivery.confirmed!=2||sent.delivery.uncertain_sequence.is_some()||
+       received.messages.iter().map(String::as_str).ne(["recover same session","continued"])||
+       received.duplicates!=1||!received.finished||!sent.delivery.finished{
+        return Err(invalid("same-epoch recovery proof mismatch").into());
+    }
+    Ok(RecoveryProof{initial:sent.initial_paths,recovered:sent.recovered_paths,recovery_attempts:sent.recovery_attempts,
+        confirmed:sent.delivery.confirmed,duplicates:received.duplicates,unique:received.messages.len(),finished:true})
+}
+
 #[cfg(test)]
 mod tests{
     use super::*;
+    #[test]
+    fn all_sockets_lost_reattach_same_epoch_without_duplicate(){
+        let p=prove_same_epoch_recovery().unwrap();
+        assert_eq!((p.initial,p.recovered,p.recovery_attempts,p.confirmed,p.duplicates,p.unique),(1,1,1,2,1,2));
+        assert!(p.finished);
+    }
     #[test]
     fn learns_a_listener_bound_after_first_confirmed_message(){
         let p=prove_live_growth().unwrap();
@@ -281,6 +357,7 @@ mod tests{
         assert!(!sender.send("unknown receipt").unwrap());assert_eq!(sender.report().delivery.confirmed,0);
         assert_eq!(sender.report().delivery.uncertain_sequence,Some(0));
         assert!(sender.send("must not resend").is_err());assert!(sender.finish().is_err());
+        assert_eq!(sender.report().recovery_attempts,1);
         let received=server.join().unwrap().unwrap();assert_eq!(received.messages,vec!["unknown receipt"]);assert!(!received.finished);
     }
 }

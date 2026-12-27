@@ -1,0 +1,17 @@
+# Product completion gates
+Goal: an everyday, accessible Zero Middleman product, not endless protocol experiments.
+
+| Gate | Required evidence | Status |
+|---|---|---|
+| Direct core | mutual identity, bounds, receipts, failover, growth | loopback CI passed baseline |
+| Same-epoch recovery | executable proof and bounded permanent failure | new CI required |
+| Real network | two devices on LAN, separate reachable IPv6/IPv4 networks, Wi-Fi/mobile transition, restrictive NAT negative cases | pending |
+| Native experience | duplex chat, immediate receive events, pairing QR, contact management, accessible UI | pending |
+| Security | no-echo secret input/OS keystore, review Rustls provider including post-quantum migration assessment, dependency/notice audit, independent threat and security review | pending |
+| Privacy | independent captures, no third-party relay, no mandatory external application services | pending |
+| Localization | EN/FR parity, RTL and native language review, accessible keyboard and screen reader | partial Web only |
+| Interop and media | Web/native interoperability plan, calls, files and explicit capability negotiation | pending |
+| Packaging | signed Android/Windows/Linux builds, documented reproducibility and corresponding source | pending |
+| Release | all critical blockers remediated, transparent reachability limitations, branch protection, version decision | pending |
+
+Next engineering priority after recovery: bidirectional usable session and physical-device test harness, then platform adapters and UI. No extra protocol version unless needed to change wire semantics. Use external standards; no external application middleman. Protect branch main (issue 3). No claim of release-ready or world-first before evidence.
