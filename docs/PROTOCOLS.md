@@ -10,3 +10,7 @@
 | Continuity v3 | omid-continuity/3 | DATA receipt carries bounded address snapshot, live local listener registration | [v3](LIVE-PATH-GROWTH.md) |
 
 Same-epoch recovery is sender policy over v3; no wire change. TLS pins the exact remote certificate; session token binds the live receiver ledger. Each receipt is tied to kind, session and sequence. A receipt is an in-memory commit, not durable storage or a read receipt. No downgrade or automatic new session after ambiguity. Browser and native implementations are not mutually interoperable yet. Test vectors and negative cases reside in tests/ and native/src/continuity/. Stable cross-language conformance fixtures remain a product gate.
+
+| Direct chat | omid-chat/1 | OMQ1/OMS1 two-way exchanges over attached paths; idle polls, reverse receipts | [chat](DIRECT-CHAT.md) |
+
+The chat profile is distinct because it changes wire semantics; it reuses the v3 path machinery, not a fourth continuity generation.

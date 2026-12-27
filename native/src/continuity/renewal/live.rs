@@ -5,6 +5,7 @@
 //! Live path growth over direct, mutually authenticated connections.
 //! v3 carries a bounded address snapshot in DATA receipts, not a directory.
 use super::*;
+pub mod chat;
 use std::collections::HashSet;
 const LIVE_ALPN:&[u8]=b"omid-continuity/3";
 const MAX_NEW_ATTEMPTS:usize=8;
@@ -145,16 +146,19 @@ pub struct LiveReport{
 /// existing authenticated paths and bounded, in-band advertised additions.
 pub struct LiveSender<'a>{
     identity:&'a Identity,peer:&'a [u8],initial:Vec<SocketAddr>,policy:HintPolicy,
-    session:SessionId,token:Token,timeout:Duration,paths:Vec<Path>,
+    session:SessionId,token:Token,timeout:Duration,paths:Vec<Path>,protocol:&'static [u8],
     attempted:HashSet<SocketAddr>,verified:Vec<SocketAddr>,recovery_attempted:HashSet<SocketAddr>,stopped:bool,report:LiveReport,
 }
 impl<'a> LiveSender<'a>{
     pub fn connect(identity:&'a Identity,peer:&'a [u8],initial:&[SocketAddr],timeout:Duration,policy:HintPolicy)->Result<Self>{
+        Self::connect_protocol(identity,peer,initial,timeout,policy,LIVE_ALPN)
+    }
+    fn connect_protocol(identity:&'a Identity,peer:&'a [u8],initial:&[SocketAddr],timeout:Duration,policy:HintPolicy,protocol:&'static [u8])->Result<Self>{
         check_timeout(timeout)?;
         let initial=candidates(initial)?;
         let attempted=initial.iter().copied().collect();
         let mut session=[0;16];SystemRandom::new().fill(&mut session).map_err(|_|invalid("session random"))?;
-        let mut paths=connect_paths(identity,peer,&initial,timeout,LIVE_ALPN)?;
+        let mut paths=connect_paths(identity,peer,&initial,timeout,protocol)?;
         if paths.is_empty(){return Err(io::Error::new(io::ErrorKind::NotConnected,"no authenticated direct path").into());}
         let mut first=paths.remove(0);
         let hello=client_join(&mut first,session,None,Instant::now()+timeout)?;
@@ -162,7 +166,7 @@ impl<'a> LiveSender<'a>{
         let mut paths=attach_paths(paths,session,hello.token,timeout);
         paths.push(first);let count=paths.len();
         let verified=paths.iter().map(|p|p.address).collect();
-        Ok(Self{identity,peer,initial,policy,session,token:hello.token,timeout,paths,attempted,verified,recovery_attempted:HashSet::new(),stopped:false,
+        Ok(Self{identity,peer,initial,policy,session,token:hello.token,timeout,paths,protocol,attempted,verified,recovery_attempted:HashSet::new(),stopped:false,
             report:LiveReport{initial_paths:count,learned_paths:0,new_attempts:0,peak_paths:count,recovery_attempts:0,recovered_paths:0,
             delivery:SendReport{established_paths:count,confirmed:0,uncertain_sequence:None,finished:false,failed_paths:0,used_paths:Vec::new()}}})
     }
@@ -178,7 +182,7 @@ impl<'a> LiveSender<'a>{
         if extra.is_empty(){return;}
         // An expansion failure is not a delivery failure: the preceding DATA
         // was already acknowledged. Do not erase that confirmation.
-        if let Ok(dialed)=connect_paths(self.identity,self.peer,&extra,self.timeout,LIVE_ALPN){
+        if let Ok(dialed)=connect_paths(self.identity,self.peer,&extra,self.timeout,self.protocol){
             let new=attach_paths(dialed,self.session,self.token,self.timeout);
             self.report.learned_paths+=new.len();self.report.delivery.established_paths+=new.len();
             for path in &new{if !self.verified.contains(&path.address){self.verified.push(path.address);}}
@@ -196,7 +200,7 @@ impl<'a> LiveSender<'a>{
             }
         }
         if targets.is_empty(){return;}
-        if let Ok(dialed)=connect_paths(self.identity,self.peer,&targets,self.timeout,LIVE_ALPN){
+        if let Ok(dialed)=connect_paths(self.identity,self.peer,&targets,self.timeout,self.protocol){
             let restored=attach_paths(dialed,self.session,self.token,self.timeout);
             self.report.recovered_paths+=restored.len();
             self.report.delivery.established_paths+=restored.len();

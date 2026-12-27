@@ -17,7 +17,10 @@ Baseline 2026-12-27. Historic CI links are evidence of automated tests on runner
 Windows and Linux: 23 native tests and 9 Web protocol tests each; 64 successful test executions, not 64 distinct tests. Chromium same-host independent profiles, fake media. Native executable proof on both OS: initial=1, learned=1, confirmed=4, failed_paths=1, duplicates=1, unique=4, finished=true. Actual loopback TCP/TLS, not physical handover. v2 first compilation failed due to typed stream references and was corrected before merge. No external HTTP requests observed in controlled browser test; not independent network attestation.
 
 ## New recovery proof
-Expected result only until CI completes: initial=1, recovered=1, recovery_attempts=1, confirmed=2, duplicates=1, unique=2, finished=true. A lost receipt after the only socket is closed must not result in a second delivery. Record actual Windows/Linux results and exact merge SHA once confirmed.
+Verified on both Windows and Linux: initial=1, recovered=1, recovery_attempts=1, confirmed=2, duplicates=1, unique=2, finished=true. [PR 8](https://github.com/sdev-ch/omid/pull/8), [CI](https://github.com/sdev-ch/omid/actions/runs/52111746287), [main commit](https://github.com/sdev-ch/omid/commit/4753d93527ab46843cc47fb4dcf5e186467d5c50). 24 Rust + 9 Web tests per OS, Chromium passed. A lost receipt after the only socket is closed must not result in a second delivery. The merged tree was identical to the tested tree.
 
 ## Benchmark discipline
 Separate feature comparisons from measured benchmark results. No measured competitive latency, reliability or real-network success rate yet. Compare same network conditions and policies (including disabling relays) with ICE/WebRTC and relevant P2P stacks. Record denominators, failed cases, network topology, OS, build SHA, test version and metrics. Do not claim market uniqueness based on feature comparison.
+
+## Direct chat proof (pending new CI)
+Expected: listener speaks first without connector DATA; idle growth adds one socket; first connector DATA committed before injected response loss; one duplicate suppressed, 1 forward + 2 reverse messages, orderly close. Also test last-socket recovery and invalid request/receipt. Record actual CI outputs after completion; no physical network claim.

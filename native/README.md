@@ -61,3 +61,9 @@ This creates two ephemeral identities, connects on one loopback endpoint, sends 
 
 ### Same-epoch recovery
 Run `cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- prove-recovery`. The sole socket is closed after commit, a new socket joins the same recipient ledger, and two unique ordered messages must be confirmed. Only previously attached addresses may be retried, once each, at most eight recovery attempts. The receiver must still be listening and retain its ledger. No recovery of a lost FINISH on a new socket. No new wire version.
+
+## Bidirectional direct chat
+
+Run the controlled proof: `cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- prove-chat`.
+
+With independently verified persistent identities and cards, run `chat-listen bob.omid alice.omid-contact 127.0.0.1:9042` and `chat-connect alice.omid bob.omid-contact` (prefix each with the usual cargo run command). Type messages at either terminal; `/quit` requests closure. The connector polls while idle, so Bob can speak first without a new inbound connection to Alice. One reachable Bob endpoint is enough. The receiving window is 120 seconds. The listener CLI binds fixed addresses; platform API can add listeners. Terminal input may echo secrets as noted above. Text is printed escaped to avoid terminal control sequences. No persistence, no GUI, no true full-duplex media. See [direct chat](../docs/DIRECT-CHAT.md).

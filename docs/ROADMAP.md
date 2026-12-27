@@ -18,3 +18,5 @@ Gate each stage on tests. No mandatory intermediaries, no custom cryptography, n
 
 - Same-epoch DATA recovery: implemented in the recovery development cycle; consult associated PR and CI for validation.
 - Converge on the product: duplex UI, real-device and cross-network proof, secure credential entry, independent audit, signed distribution. Do not add a wire version without a necessary compatibility change.
+
+- Native bidirectional application chat profile, idle path growth, incremental receive events and CLI: implemented in direct-chat cycle; consult associated CI before marking validated. True simultaneous media streaming and native GUI remain pending.
