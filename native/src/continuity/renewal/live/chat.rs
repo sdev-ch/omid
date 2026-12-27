@@ -5,7 +5,7 @@
 //! It is not a full-duplex transport or an external messaging service.
 use super::*;
 use std::sync::atomic::{AtomicBool,AtomicU64,Ordering};
-use std::net::Shutdown;
+
 const CHAT_ALPN:&[u8]=b"omid-chat/1";
 const POLL:u8=0;
 const CLOSE:u8=2;
@@ -65,16 +65,16 @@ fn read_response(r:&mut impl Read,q:&Request)->io::Result<Response>{
 #[derive(Default)]
 struct Outbound{messages:Vec<String>,offered:usize,confirmed:usize,closing:bool,closed:bool}
 #[derive(Default)]
-struct Shared{inbound:Mutex<Ledger>,outbound:Mutex<Outbound>,cancelled:AtomicBool,next_socket:AtomicU64,sockets:Mutex<Vec<(u64,TcpStream)>>}
+struct Shared{inbound:Mutex<Ledger>,outbound:Mutex<Outbound>,cancelled:AtomicBool,next_socket:AtomicU64,sockets:Mutex<Vec<u64>>}
 struct SocketGuard<'a>{shared:&'a Shared,id:u64}
-impl Drop for SocketGuard<'_>{fn drop(&mut self){if let Ok(mut sockets)=self.shared.sockets.lock(){sockets.retain(|(id,_)|*id!=self.id);}}}
+impl Drop for SocketGuard<'_>{fn drop(&mut self){if let Ok(mut sockets)=self.shared.sockets.lock(){sockets.retain(|id|*id!=self.id);}}}
 impl Shared{
- fn register(&self,socket:&TcpStream)->io::Result<SocketGuard<'_>>{
+ fn register(&self)->io::Result<SocketGuard<'_>>{
   let mut sockets=self.sockets.lock().map_err(|_|invalid("socket registry lock"))?;
   if self.cancelled.load(Ordering::Acquire)||sockets.len()>=MAX_PATHS*4{return Err(invalid("chat cancelled or busy"));}
-  let id=self.next_socket.fetch_add(1,Ordering::Relaxed);sockets.push((id,socket.try_clone()?));Ok(SocketGuard{shared:self,id})
+  let id=self.next_socket.fetch_add(1,Ordering::Relaxed);sockets.push(id);Ok(SocketGuard{shared:self,id})
  }
- fn cancel(&self){self.cancelled.store(true,Ordering::Release);if let Ok(sockets)=self.sockets.lock(){for (_,s) in sockets.iter(){let _=s.shutdown(Shutdown::Both);}}}
+ fn cancel(&self){self.cancelled.store(true,Ordering::Release);}
 }
 impl Shared{
     fn process(&self,q:&Request)->io::Result<Response>{
@@ -191,11 +191,35 @@ impl ChatReceiver{
 impl Drop for ChatReceiver{
     fn drop(&mut self){if let Ok(mut out)=self.shared.outbound.lock(){out.closed=true;}}
 }
+// Short blocking I/O slices preserve the absolute deadline and TLS byte stream,
+// while cancellation no longer depends on OS-specific cross-thread shutdown.
+struct CancelSocket<'a>{socket:TcpStream,until:Instant,cancelled:&'a AtomicBool}
+impl CancelSocket<'_>{
+ fn budget(&self)->io::Result<Duration>{
+  if self.cancelled.load(Ordering::Acquire){return Err(io::Error::new(io::ErrorKind::ConnectionAborted,"chat cancelled"));}
+  let left=self.until.saturating_duration_since(Instant::now());
+  if left.is_zero(){return Err(io::Error::new(io::ErrorKind::TimedOut,"chat deadline"));}
+  Ok(left.min(Duration::from_millis(100)))
+ }
+}
+impl Read for CancelSocket<'_>{
+ fn read(&mut self,out:&mut [u8])->io::Result<usize>{loop{
+  self.socket.set_read_timeout(Some(self.budget()?))?;
+  match self.socket.read(out){Err(e) if matches!(e.kind(),io::ErrorKind::TimedOut|io::ErrorKind::WouldBlock|io::ErrorKind::Interrupted)=>continue,r=>return r}
+ }}
+}
+impl Write for CancelSocket<'_>{
+ fn write(&mut self,data:&[u8])->io::Result<usize>{loop{
+  self.socket.set_write_timeout(Some(self.budget()?))?;
+  match self.socket.write(data){Err(e) if matches!(e.kind(),io::ErrorKind::TimedOut|io::ErrorKind::WouldBlock|io::ErrorKind::Interrupted)=>continue,r=>return r}
+ }}
+ fn flush(&mut self)->io::Result<()>{self.budget()?;self.socket.flush()}
+}
 fn serve_chat(socket:TcpStream,address:SocketAddr,config:Arc<ServerConfig>,peer:&[u8],shared:&Shared,
     join:&ServerJoin,bindings:&Mutex<Bindings>,until:Instant,timeout:Duration,after_commit:&impl Fn(SocketAddr,&Request)->bool)->Result<()>{
-    let _guard=shared.register(&socket)?;
+    let _guard=shared.register()?;
     socket.set_nonblocking(false)?;socket.set_nodelay(true)?;
-    let mut socket=DeadlineSocket{socket,until:until.min(Instant::now()+timeout)};
+    let mut socket=CancelSocket{socket,until:until.min(Instant::now()+timeout),cancelled:&shared.cancelled};
     let mut conn=ServerConnection::new(config)?;
     while conn.is_handshaking(){conn.complete_io(&mut socket)?;}
     verify_peer_protocol(conn.peer_certificates(),conn.alpn_protocol(),peer,CHAT_ALPN)?;

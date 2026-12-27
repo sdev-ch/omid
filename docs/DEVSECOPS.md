@@ -10,3 +10,5 @@ Pins recorded from GitHub tag resolution, including annotated tags; no floating 
 Standards: https://csrc.nist.gov/pubs/sp/800/218/final (SSDF); https://mas.owasp.org/MASVS/ ; https://owasp.org/www-project-application-security-verification-standard/ ; https://rustsec.org/ ; https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions .
 
 Source of truth: security/findings.json and SECURITY-REVIEW-2026-12-27.md. Existing WebRTC and ØMP wire profiles unchanged in this cycle. No runtime security service or relay.
+
+Windows regression in CI 52126067252: cross-thread socket shutdown did not satisfy the cancellation latency test. Replace it with 100ms cancellable I/O slices and keep the 2-second test bound. A missing import in transcript test (CI 52126240791) is corrected; both failures remain part of evidence. New run required.

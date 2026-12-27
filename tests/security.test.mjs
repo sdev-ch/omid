@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {b64,unb64,newIdentity,seal,sessionId,publicKey,fingerprint} from '../src/protocol.mjs';
+import {b64,unb64,newIdentity,seal,open,sessionId,publicKey,fingerprint} from '../src/protocol.mjs';
 import {signedReceiver,inspectChallenge,protectInvitation} from '../src/signed-challenge.mjs';
 const sdp='v=0\r\na=fingerprint:sha-256 '+ 'AA:'.repeat(31)+'AA'+'\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n';
 test('signed challenge rejects active substitution before encryption',async()=>{
