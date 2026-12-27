@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 const url=process.env.OMID_URL||'http://localhost:8000/';
 try{
- const c1=await browser.newContext(),c2=await browser.newContext();
+ const c1=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']}),c2=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
  const a=await c1.newPage(),b=await c2.newPage(),errors=[],external=[];let usedOffer='';
  for(const ctx of [c1,c2])await ctx.route('**/*',async route=>{if(new URL(route.request().url()).origin!==new URL(url).origin){external.push(route.request().url());await route.abort();}else await route.continue();});
  for(const p of [a,b])p.on('pageerror',e=>errors.push(e.message));
@@ -28,6 +28,24 @@ try{
  await b.evaluate(()=>document.documentElement.dataset.theme='light');assert.equal(await b.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toUpperCase()),'#2548D8');
  await b.locator('#theme').click();assert.equal(await b.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toUpperCase()),'#91ACFF');
  console.log('PASS language isolation, live Split status translation and blue themes');await b.locator('#settingsClose').click();
+ // Ordinary user journey: copy the invitation link, open it on B, send back
+ // the reply using the clipboard, compare the actual displayed identity, chat.
+ await a.locator('#startNew').click();await a.locator('#offer').click();
+ await a.locator('#copy').waitFor({state:'visible'});await a.locator('#copy').click();
+ const invitation=await a.evaluate(()=>navigator.clipboard.readText());
+ assert.match(invitation,/^https:\/\/sdev-ch\.github\.io\/omid\/#invite=OMP1\./);
+ await b.goto(url+new URL(invitation).hash);
+ await b.locator('#verifyBox').waitFor({state:'visible'});assert.equal(await b.evaluate(()=>location.hash),'');
+ assert.equal(await b.locator('#peerFingerprint').textContent(),id1);await b.locator('#verified').check();await b.locator('#confirm').click();
+ await b.locator('#copy').waitFor({state:'visible'});await b.locator('#copy').click();
+ const reply=await b.evaluate(()=>navigator.clipboard.readText());assert.match(reply,/^OMP1\./);
+ await a.evaluate(value=>navigator.clipboard.writeText(value),reply);await a.locator('#pasteCode').click();
+ await a.locator('#verifyBox').waitFor({state:'visible'});assert.equal(await a.locator('#peerFingerprint').textContent(),id2);await a.locator('#verified').check();await a.locator('#confirm').click();
+ for(const p of [a,b]){await p.locator('#chatPane').waitFor({state:'visible'});assert.equal(await p.locator('#settingsPane').isVisible(),false);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
+ await a.locator('#message').fill('Bonjour !');await a.locator('#send').click();await b.locator('.bubble').filter({hasText:'Bonjour !'}).waitFor();
+ await b.locator('#message').fill('Salut !');await b.locator('#send').click();await a.locator('.bubble').filter({hasText:'Salut !'}).waitFor();
+ await a.locator('#leaveChat').click();await b.locator('#home').waitFor({state:'visible'});
+ console.log('PASS mobile consumer flow: private invitation link, clipboard reply and two-way chat without advanced settings');
  for(const selected of ['text','audio','video']){
   await a.locator('#startNew').click();await b.locator('#startJoin').click();await a.locator('#mode').selectOption(selected);await a.locator('#offer').click();await a.waitForFunction(()=>document.getElementById('out').value.startsWith('OMP1.'));
   if(selected!=='text')assert.equal(await a.evaluate(()=>document.getElementById('localVideo').srcObject.getTracks().every(t=>!t.enabled)),true);
@@ -46,7 +64,7 @@ try{
   await a.locator('#message').fill('Ømid <b>plain text</b>');await a.locator('#send').click();await b.locator('.bubble').filter({hasText:'Ømid <b>plain text</b>'}).waitFor();assert.equal(await b.locator('.bubble b').count(),0);
   await a.locator('[data-receipt=received]').waitFor();await a.locator('#settingsToggle').click();if(!await a.locator('#advanced').evaluate(e=>e.open))await a.locator('#advanced > summary').click();await a.locator('#diagnose').click();const diag=JSON.parse(await a.locator('#diagnostic').inputValue());assert.equal(diag.phase,'connected');assert.equal(diag.configuredIceServers,0);assert.equal(diag.configuredApplicationRelays,0);assert.match(diag.observedCandidateTypes,/^(host|prflx) \/ (host|prflx)$/);assert.equal(Object.keys(diag).length,10);await a.locator('#settingsClose').click();
   if(selected!=='text'){for(const p of [a,b]){await p.waitForFunction(()=>document.getElementById('remoteVideo').srcObject?.getAudioTracks().length>0);assert.equal(await p.evaluate(()=>document.getElementById('localVideo').srcObject.getTracks().every(t=>t.enabled)),true);}await a.locator('#mic').click();assert.equal(await a.evaluate(()=>document.getElementById('localVideo').srcObject.getAudioTracks().every(t=>!t.enabled)),true);}
-  const tracks=await a.evaluateHandle(()=>document.getElementById('localVideo').srcObject?.getTracks()||[]);await a.locator('#leaveChat').click();if(await b.locator('#leaveChat').isVisible())await b.locator('#leaveChat').click();assert.equal(await a.locator('#messages .bubble').count(),0);assert.equal(await tracks.evaluate(ts=>ts.every(t=>t.readyState==='ended')),true);await tracks.dispose();
+  const tracks=await a.evaluateHandle(()=>document.getElementById('localVideo').srcObject?.getTracks()||[]);await a.locator('#leaveChat').click();if(await b.locator('#leaveChat').isVisible())await b.locator('#leaveChat').click();await b.locator('#home').waitFor({state:'visible'});assert.equal(await a.locator('#messages .bubble').count(),0);assert.equal(await tracks.evaluate(ts=>ts.every(t=>t.readyState==='ended')),true);await tracks.dispose();
   console.log('PASS',selected);
  }
  await b.reload();await b.waitForFunction(()=>document.getElementById('identity').textContent.length>10);
