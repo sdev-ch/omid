@@ -1,3 +1,7 @@
+// Copyright (c) 2026 SDEV / AIO contributors. Original project: https://github.com/sdev-ch/omid
+// SPDX-License-Identifier: AGPL-3.0-only
+// Current combined distribution; prior MIT grants remain valid for previously licensed material. See LICENSING.md.
+
 #![forbid(unsafe_code)]
 use omid_native::{Identity, MAX_CERTIFICATE, MAX_MESSAGE, receive_one, send, vault, contact::Contact};
 use zeroize::Zeroizing;

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 SDEV / AIO contributors. Original project: https://github.com/sdev-ch/omid
+// SPDX-License-Identifier: AGPL-3.0-only
+// Current combined distribution; prior MIT grants remain valid for previously licensed material. See LICENSING.md.
+
 import {seal,open,publicKey,fingerprint,sessionId,validatePacket,validateSdp,allowedCandidatePair,MAX_BUFFERED_BYTES} from './protocol.mjs';
 import {loadIdentity,consumeOffer} from './identity.mjs';
 import {catalogs,locale} from './locales.mjs';

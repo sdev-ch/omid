@@ -1,3 +1,7 @@
+// Copyright (c) 2026 SDEV / AIO contributors. Original project: https://github.com/sdev-ch/omid
+// SPDX-License-Identifier: AGPL-3.0-only
+// Current combined distribution; prior MIT grants remain valid for previously licensed material. See LICENSING.md.
+
 //! Live path growth over direct, mutually authenticated connections.
 //! v3 carries a bounded address snapshot in DATA receipts, not a directory.
 use super::*;

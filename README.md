@@ -50,3 +50,6 @@ A separate Rust TCP/TLS 1.3 vertical slice is described in [native/README.md](na
 Start with [documentation index](docs/INDEX.md), [project record](docs/PROJECT-RECORD.md), [protocol family](docs/PROTOCOLS.md), [reproducible evidence](docs/EVIDENCE.md), [product completion plan](docs/PRODUCT-GATES.md), [French overview](docs/FR.md) and [origin and attribution](ORIGIN.md). These documents allow work to resume without any chat history. Worldwide novelty is not established.
 
 This new combined distribution is offered under GNU AGPL v3 only, subject to third-party licenses and preservation of prior MIT grants. See [licensing policy](LICENSING.md), [LICENSE](LICENSE), [legacy MIT notice](LICENSES/MIT-legacy.txt) and [brand policy](TRADEMARKS.md).
+
+### Official distribution policy
+Only the current AGPL-3.0-only combined distribution is maintained and promoted; no alternative MIT release is offered for new project work. Historical MIT notices and commit evidence are retained solely to respect existing grants and provenance. See [authors](AUTHORS.md). Do not confuse a historical license grant with the current project license.

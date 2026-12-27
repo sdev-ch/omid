@@ -15,3 +15,6 @@ New contributions are inbound AGPL-3.0-only unless an authorized separate writte
 See TRADEMARKS.md. The code license is not a general trademark permission. Do not misrepresent a fork as official. The published specification records our implementation history but does not prevent independent interoperable implementations. See ORIGIN.md.
 
 References: https://www.gnu.org/licenses/agpl-3.0.html ; https://spdx.org/licenses/AGPL-3.0-only.html ; https://www.ige.ch/en/protecting-your-ip/patents/patent-basics/alternatives-to-patenting .
+
+## Maintained distribution
+The project owner directs that only the current AGPL distribution be promoted and maintained. No MIT alternative license is offered for newly authored code. Historical permissions and required notices are retained, not advertised as an alternative license for the new combined work. No historical GitHub release asset was listed on 2026-12-27. Preserve Git history as evidence; rewriting it cannot revoke earlier grants.

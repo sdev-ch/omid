@@ -1,3 +1,7 @@
+// Copyright (c) 2026 SDEV / AIO contributors. Original project: https://github.com/sdev-ch/omid
+// SPDX-License-Identifier: AGPL-3.0-only
+// Current combined distribution; prior MIT grants remain valid for previously licensed material. See LICENSING.md.
+
 // OMP/1: signed, bounded invitation envelopes. No network calls.
 export const MAX_CODE = 262144, TTL = 600000, MAX_BODY = 4000;
 const enc = new TextEncoder(), dec = new TextDecoder('utf-8',{fatal:true});
