@@ -48,3 +48,13 @@ For a local test, export Bob's card with **only** 127.0.0.1:9042, then start Bob
     cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- send-renew alice.omid bob.omid-contact
 
 The second endpoint is learned in-band and attached before the first data frame. Default policy accepts new ports only on initial card IPs. The optional sender flag `--allow-new-ip` explicitly permits new unicast IP hints from the verified peer; this can cause bounded connection attempts to addresses claimed by that peer, including other LAN hosts. TLS pinning and token checking prevent sending conversation data to those hosts. Do not enable it for untrusted contacts. Loopback is excluded unless initially selected; wildcard, multicast, broadcast, link-local and IPv4-mapped IPv6 hints are rejected. At most eight active sockets. No automatic address discovery, dynamic interface monitoring or continual replenishment yet; this is one expansion after session bootstrap. Both processes must remain online; no crash recovery. See [protocol](../docs/PEER-PATH-RENEWAL.md).
+
+## Live path growth — `omid-continuity/3`
+
+Run the controlled executable proof, no accounts or configuration needed:
+
+    cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- prove-live
+
+This creates two ephemeral identities, connects on one loopback endpoint, sends and confirms one message, binds a genuinely new listener, learns it in the next DATA receipt, then deliberately closes the original path after a later commit but before its receipt. Four ordered unique messages must arrive; one duplicate must be suppressed. Fault selection is deterministic in this local proof only. No external service.
+
+`listen-live VAULT PEER_CARD BIND...` and `send-live VAULT PEER_CARD [--allow-new-ip]` use the v3 protocol. Sender enters and transmits one line at a time; recipient prints the accepted prefix on completion. A local platform adapter may add already-bound listeners during the session through `ListenerControl::add`; CLI listeners are fixed at launch. Each DATA receipt carries an authenticated snapshot of explicit bound addresses; newly permitted endpoints are dialed and attached to the current receiver token. Default known-IP policy is unchanged. Eight listener registrations total; eight new connection attempts total; eight active paths maximum. No continuous discovery, withdrawal or re-dial of exhausted endpoints, no full duplex, no background process. The receiver window is at most 120 seconds, and each DATA/attachment operation is separately bounded. See [specification](../docs/LIVE-PATH-GROWTH.md).

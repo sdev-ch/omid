@@ -21,3 +21,7 @@ Require explicit receipt-loss fault injection after recipient memory commit; con
 ### Peer path renewal gate
 
 Start with one known endpoint, learn an additional endpoint through authenticated TLS, attach it to the same session token, inject loss of the bootstrap receipt after commit, and verify ordered non-duplicated delivery through the learned endpoint. Test invalid hints, unknown-IP opt-in and a distinct receiver ledger with the same certificate. No claim of physical interface migration or unrestricted NAT traversal from this experiment.
+
+### Live path growth gate
+
+Execute `prove-live` and the native unit tests: establish a single endpoint; confirm first DATA; bind a new listener only then; learn it via a later DATA receipt; inject loss on the original socket after a subsequent commit; confirm four unique ordered messages, one suppressed duplicate, one failed path, and FINISH. Validate registration limits and stop on ambiguity. Run on Windows and Linux. Loopback evidence only.

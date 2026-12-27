@@ -1,6 +1,7 @@
 //! Ømid peer path renewal: authenticated, bounded in-band reachability.
 //! This is an application protocol over existing TLS, not a new cipher or NAT bypass.
 use super::*;
+pub mod live;
 use std::net::SocketAddr;
 pub(super) const ALPN:&[u8]=b"omid-continuity/2";
 const HELLO:&[u8;4]=b"OMJ2";
