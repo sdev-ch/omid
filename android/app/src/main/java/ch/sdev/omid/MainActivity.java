@@ -21,6 +21,8 @@ public final class MainActivity extends Activity {
     private static final Set<String> ASSETS=Collections.unmodifiableSet(new HashSet<>(Arrays.asList("index.html","style.css","icon.svg","src/app.mjs","src/protocol.mjs","src/identity.mjs","src/locales.mjs","src/capsule.mjs","src/split.mjs","src/signed-challenge.mjs","src/pair-test.mjs","src/portable-identity.mjs","assets/aio.svg","LICENSE","NOTICE","LICENSES/MIT-legacy.txt")));
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private WebView web;
+    private LinearLayout nativeTabs;
+    private Button nativeWebTab,nativeRustTab;
     private ScrollView nativePane;
     private TextView result, fingerprint, ownCard;
     private EditText address, peerCard, peerFingerprint;
@@ -42,13 +44,13 @@ public final class MainActivity extends Activity {
         });
         LinearLayout tabs=new LinearLayout(this);
         Button webTab=new Button(this),rustTab=new Button(this);
-        webTab.setText("WebRTC");rustTab.setText("ØMP Rust");blueButton(webTab);blueButton(rustTab);
-        tabs.addView(webTab,new LinearLayout.LayoutParams(0,-2,1));tabs.addView(rustTab,new LinearLayout.LayoutParams(0,-2,1));root.addView(tabs);
+        webTab.setText(tr("Messages","Discussions","المحادثات"));rustTab.setText(tr("Advanced","Avancé","متقدم"));blueButton(webTab);blueButton(rustTab);
+        tabs.addView(webTab,new LinearLayout.LayoutParams(0,-2,1));tabs.addView(rustTab,new LinearLayout.LayoutParams(0,-2,1));root.addView(tabs);nativeTabs=tabs;nativeWebTab=webTab;nativeRustTab=rustTab;rustTab.setVisibility(View.GONE);webTab.setVisibility(View.GONE);tabs.setVisibility(View.GONE);
         web=new WebView(this);configureWeb();
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         nativePane=buildNative();
         root.addView(nativePane,new LinearLayout.LayoutParams(-1,0,1));nativePane.setVisibility(View.GONE);
-        webTab.setOnClickListener(v->{cancelNativeField();nativePane.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);});
+        webTab.setOnClickListener(v->{tabs.setVisibility(View.GONE);cancelNativeField();nativePane.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);});
         rustTab.setOnClickListener(v->{
             if(disposed||nativeBusy||web.getVisibility()!=View.VISIBLE)return;
             if(pending!=null){pending.deny();pending=null;}
@@ -68,6 +70,7 @@ public final class MainActivity extends Activity {
         });
         setContentView(root);web.loadUrl(HOME);
     }
+    private void tabsForNative(){if(nativeTabs==null||disposed)return;nativeTabs.setVisibility(View.VISIBLE);nativeWebTab.setVisibility(View.VISIBLE);nativeRustTab.setVisibility(View.VISIBLE);nativeRustTab.performClick();}
     private static boolean local(Uri u){
         return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;
     }
@@ -83,6 +86,9 @@ public final class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(false);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
+                if(r.isForMainFrame()&&r.hasGesture()&&"https://appassets.androidplatform.net/native-test".equals(r.getUrl().toString())){
+                    tabsForNative();return true;
+                }
                 if(r.isForMainFrame()&&r.hasGesture()&&(SOURCE.equals(r.getUrl().toString())||"https://io.sdev.ch/".equals(r.getUrl().toString())||"https://io.sdev.ch".equals(r.getUrl().toString())||"https://sdev.ch/".equals(r.getUrl().toString())||"https://sdev.ch".equals(r.getUrl().toString()))){
                     try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(ActivityNotFoundException ignored){}
                 }
