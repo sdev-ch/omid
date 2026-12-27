@@ -1,0 +1,11 @@
+# Native continuity protocol (0.1.0 development preview)
+
+TLS 1.3 with explicit mutual certificate pins and ALPN `omid-continuity/1`. Legacy ALPN `omid-native/1` remains unchanged. Each process explicitly binds or dials numeric endpoints; no external discovery or relay. The sender establishes up to eight sockets in parallel within one deadline; the receiver binds up to eight listeners sharing one in-memory ledger. Each listener is bounded to four accepted sockets and the whole receive operation is bounded to 120 seconds.
+
+Frame: `OMC1` (4 bytes), kind (1 byte: 1=data, 2=finish), session (16 random bytes), sequence (u32 BE), body length (u32 BE), UTF-8 body. Data sequence starts at zero and increases by one. Body length is 1..16384; at most 256 messages. Finish carries next sequence and no body. Receipt: `OMR1`, kind, session, sequence. All are inside authenticated TLS.
+
+Receiver binds to the first valid sequence-zero data frame from the pinned identity. Commit under one shared mutex before acknowledgment. Identical duplicates receive the same receipt without a second delivery. Conflicting content, sequence gaps, other session IDs, or new data after finish are refused. Repeated finish for the same sequence is idempotent. No persistence: if the receiver restarts, this guarantee ends. A lost finish receipt is not the same as a lost data receipt.
+
+Sender maintains a confirmed contiguous prefix, never advances without a matching receipt, and retransmits the unchanged frame only on a surviving socket from the same establishment operation. Initial path score is handshake duration, then exponential moving average of successful transaction durations (70% previous, 30% latest). Failed paths are removed. Per-frame deadline is divided among remaining candidates; no busy-loop retry. Failure reports confirmed count and optionally the first ambiguous message. No new session is opened automatically. No continuous traffic splitting, no automatic path replenishment, no interactive duplex or audio/video continuity yet.
+
+The API transfers finite batches, not live user input. Two sockets may share the same physical interface. No claim of universal NAT traversal, production security or network anonymity.
