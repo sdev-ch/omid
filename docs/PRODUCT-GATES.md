@@ -4,9 +4,9 @@ Goal: an everyday, accessible Zero Middleman product, not endless protocol exper
 | Gate | Required evidence | Status |
 |---|---|---|
 | Direct core | mutual identity, bounds, receipts, failover, growth | loopback CI passed baseline |
-| Same-epoch recovery | executable proof and bounded permanent failure | new CI required |
+| Same-epoch recovery | executable proof and bounded permanent failure | loopback CI passed; see EVIDENCE.md |
 | Real network | two devices on LAN, separate reachable IPv6/IPv4 networks, Wi-Fi/mobile transition, restrictive NAT negative cases | pending |
-| Native experience | duplex chat, immediate receive events, pairing QR, contact management, accessible UI | pending |
+| Native experience | two-way chat and immediate receive events in development; pairing QR, contact management, accessible UI | partial, new CI required |
 | Security | no-echo secret input/OS keystore, review Rustls provider including post-quantum migration assessment, dependency/notice audit, independent threat and security review | pending |
 | Privacy | independent captures, no third-party relay, no mandatory external application services | pending |
 | Localization | EN/FR parity, RTL and native language review, accessible keyboard and screen reader | partial Web only |

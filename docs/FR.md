@@ -6,3 +6,5 @@ Le principe : multiplier les chemins directs, jamais les intermédiaires applica
 La nouvelle distribution combinée est sous AGPL v3 uniquement, sans retirer les droits MIT historiques. Les mentions d'origine AIO/SDEV sont conservées. La licence ne protège pas l'idée abstraite, ni ne garantit une première mondiale. Pas de brevet ou marque enregistrée revendiqués.
 
 Limites : pas de disponibilité universelle derrière NAT, pas d'anonymat IP, pas de livraison hors ligne, pas encore de conversation native duplex ni de tests physiques de migration Wi-Fi/5G. La prochaine priorité est un produit utilisable, validé, accessible et documenté. Lire INDEX.md pour reprendre le développement sans conversation privée.
+
+Le cycle de conversation directe ajoute un échange bidirectionnel applicatif: le connecteur interroge périodiquement le contact, lequel peut répondre sans ouvrir une connexion inverse. Le profil chat utilise les mécanismes de rattachement, de croissance et de récupération ØMP v3. Validation de ce cycle via CI; pas encore de GUI ni de duplex média.

@@ -11,3 +11,5 @@ Canonical repository: https://github.com/sdev-ch/omid. Product version 0.1.0 (de
 - [French summary](FR.md), [contribution discipline](../CONTRIBUTING.md)
 
 This repository, not a private conversation, is the engineering source of truth. When implementation and documentation differ, fix both and link evidence. Never mark a pending gate as passed.
+
+- [Direct chat profile and proof](DIRECT-CHAT.md)

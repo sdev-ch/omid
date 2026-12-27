@@ -52,6 +52,65 @@ fn persistent(args:&[String])->Result<bool>{
    Contact::new(id.public_certificate(),&paths)?.save_new(Path::new(&args[2]))?;
    println!("Public contact card saved. Share privately. Certificate SHA-256: {}",id.fingerprint());
   }
+  "chat-listen"|"chat-connect"=>{
+   use omid_native::continuity::renewal::{HintPolicy,live::chat::{ChatClient,ChatReceiver}};
+   use std::sync::mpsc;
+   if (command=="chat-listen"&&(args.len()<4||args.len()-3>omid_native::MAX_PATHS))||
+      (command=="chat-connect"&&!(args.len()==3||args.len()==4&&args[3]=="--allow-new-ip")){
+      return Err("chat-listen VAULT PEER_CARD BIND... | chat-connect VAULT PEER_CARD [--allow-new-ip]".into());
+   }
+   let pass=password()?;let id=vault::load(Path::new(&args[1]),pass.as_bytes())?;drop(pass);
+   let peer=trusted_card(&args[2])?;let timeout=Duration::from_secs(3);
+   let (tx,rx)=mpsc::sync_channel::<String>(8);
+   // The executable owns this stdin reader until process exit. The library
+   // does not spawn a console reader. Network processing never blocks on input.
+   std::thread::spawn(move||{while let Ok(value)=line("",MAX_MESSAGE){let quit=value=="/quit";if tx.send(value).is_err()||quit{return;}}});
+   println!("Ømid direct chat · type a message or /quit. Preview: 120-second receiver window.");
+   if command=="chat-listen"{
+    let mut listeners=Vec::new();for a in &args[3..]{listeners.push(TcpListener::bind(a.parse::<SocketAddr>()?)?);}
+    let (receiver,control,_bindings)=ChatReceiver::new(listeners)?;
+    let pin=peer.certificate().to_vec();
+    let worker=std::thread::spawn(move||receiver.receive(&id,&pin,timeout,Duration::from_secs(120)));
+    let mut cursor=0;let mut confirmed=0;let mut closing=false;
+    loop{
+      let snap=control.snapshot(cursor)?;
+      for body in &snap.received{println!("Peer: {body:?}");}cursor+=snap.received.len();
+      if snap.outgoing_confirmed!=confirmed{confirmed=snap.outgoing_confirmed;println!("Peer accepted {confirmed} outgoing messages");}
+      if worker.is_finished(){break;}
+      if !closing{
+        match rx.try_recv(){
+          Ok(body) if body=="/quit"=>{control.request_close()?;closing=true;},
+          Ok(body) if !body.is_empty()=>{if let Err(e)=control.queue(&body){println!("Not queued: {e}");}},
+          Err(mpsc::TryRecvError::Disconnected)=>{control.request_close()?;closing=true;},
+          _=>{}
+        }
+      }
+      std::thread::sleep(Duration::from_millis(100));
+    }
+    let report=worker.join().map_err(|_|"chat receiver panic")??;
+    for body in &report.received[cursor..]{println!("Peer: {body:?}");}
+    println!("Peer accepted {}/{} queued outgoing messages; session closed: {}",report.outgoing_confirmed,report.outgoing_queued,report.finished);
+    if !report.finished{return Err("chat ended without confirmed close".into());}
+   }else{
+    let policy=if args.len()==4{HintPolicy::PeerAdvertised}else{HintPolicy::KnownIpOnly};
+    let mut client=ChatClient::connect(&id,peer.certificate(),peer.addresses(),timeout,policy)?;
+    let mut closing=false;let mut confirmed=0;
+    loop{
+      let body=if closing{None}else{match rx.try_recv(){
+        Ok(value) if value=="/quit"=>{closing=true;None},
+        Ok(value) if !value.is_empty()=>Some(value),
+        Err(mpsc::TryRecvError::Disconnected)=>{closing=true;None},
+        _=>None
+      }};
+      let step=match client.step(body.as_deref(),closing){Ok(s)=>s,Err(e)=>{println!("Delivery state: {:?}",client.report().delivery);return Err(e);}};
+      if let Some(body)=step.received{println!("Peer: {body:?}");}
+      if step.outgoing_confirmed!=confirmed{confirmed=step.outgoing_confirmed;println!("Peer accepted {confirmed} outgoing messages");}
+      if step.finished{break;}
+      closing=step.peer_closing;
+      if body.is_none(){std::thread::sleep(Duration::from_millis(250));}
+    }
+   }
+  }
   "listen-live"|"send-live"=>{
    use omid_native::continuity::{MAX_SESSION_MESSAGES,renewal::{HintPolicy,live::{LiveReceiver,LiveSender}}};
    if (command=="listen-live"&&(args.len()<4||args.len()-3>omid_native::MAX_PATHS))||
@@ -151,10 +210,11 @@ fn persistent(args:&[String])->Result<bool>{
 fn run()->Result<()>{
     let args:Vec<_>=std::env::args().skip(1).collect();
     if args.as_slice()==["--license"]{println!("Ømid / ØMP · AIO · Copyright (c) 2026 SDEV / AIO contributors\nAGPL-3.0-only; legacy MIT rights preserved. No warranty. Corresponding source and license: https://github.com/sdev-ch/omid");return Ok(());}
+    if args.as_slice()==["prove-chat"]{let proof=omid_native::continuity::renewal::live::chat::prove_chat()?;println!("Ømid direct chat proof: {proof:?}");return Ok(());}
     if args.as_slice()==["prove-recovery"]{let proof=omid_native::continuity::renewal::live::prove_same_epoch_recovery()?;println!("Ømid same-epoch local proof: {proof:?}");return Ok(());}
     if args.as_slice()==["prove-live"]{let proof=omid_native::continuity::renewal::live::prove_live_growth()?;println!("Ømid local controlled proof: {proof:?}");return Ok(());}
     if persistent(&args)?{return Ok(());}
-    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | --license | prove-live | prove-recovery | listen-live VAULT PEER_CARD BIND... | send-live VAULT PEER_CARD [--allow-new-ip] | listen-renew VAULT PEER_CARD BIND... | send-renew VAULT PEER_CARD [--allow-new-ip] | listen-session VAULT PEER_CARD BIND... | send-session VAULT PEER_CARD | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
+    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | --license | prove-live | prove-recovery | prove-chat | chat-listen VAULT PEER_CARD BIND... | chat-connect VAULT PEER_CARD [--allow-new-ip] | listen-live VAULT PEER_CARD BIND... | send-live VAULT PEER_CARD [--allow-new-ip] | listen-renew VAULT PEER_CARD BIND... | send-renew VAULT PEER_CARD [--allow-new-ip] | listen-session VAULT PEER_CARD BIND... | send-session VAULT PEER_CARD | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
     let identity=Identity::generate()?;
     let listener=if args[0]=="listen"{
       if args.len()!=2{return Err("listen requires one numeric address".into());}
