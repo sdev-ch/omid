@@ -38,6 +38,10 @@ public class FieldUiTest {
       i.runOnMainSync(()->w.evaluateJavascript(req.optString("js"),v->{result[0]=v;latch.countDown();}));
       if(!latch.await(8,TimeUnit.SECONDS))throw new IOException("WebView evaluation timeout");
       out.put("value",result[0]==null?JSONObject.NULL:new JSONTokener(result[0]).nextValue());
+     }else if("geometry".equals(op)){
+      int[] p=new int[2];int[] size=new int[2];
+      i.runOnMainSync(()->{w.getLocationOnScreen(p);size[0]=w.getWidth();size[1]=w.getHeight();});
+      out.put("value",new JSONObject().put("x",p[0]).put("y",p[1]).put("width",size[0]).put("height",size[1]));
      }else if("clipboard".equals(op)){
       String[] value={""};
       i.runOnMainSync(()->{

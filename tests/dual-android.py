@@ -31,8 +31,14 @@ def wait(s,expr,timeout=45):
 def vis(id):return f"!!document.getElementById('{id}')?.getClientRects().length"
 def tap(s,id):
  wait(s,vis(id)+"&&!document.getElementById('"+id+"').disabled")
- js(s,f"document.getElementById('{id}').scrollIntoView({{block:'center'}});document.getElementById('{id}').click();true")
+ js(s,f"document.getElementById('{id}').scrollIntoView({{block:'center'}});true")
  time.sleep(.15)
+ rect=js(s,f"(()=>{{const r=document.getElementById('{id}').getBoundingClientRect();return {{x:r.x+r.width/2,y:r.y+r.height/2,viewport:innerWidth}};}})()")
+ native=req(s,"geometry");scale=native["width"]/rect["viewport"]
+ x=round(native["x"]+rect["x"]*scale);y=round(native["y"]+rect["y"]*scale)
+ assert native["x"]<=x<native["x"]+native["width"] and native["y"]<=y<native["y"]+native["height"],(id,rect,native)
+ shell(s,f"input tap {x} {y}")
+ time.sleep(.25)
 def value(s,id):return js(s,f"document.getElementById('{id}').value")
 def text(s,id):return js(s,f"document.getElementById('{id}').textContent")
 def fill(s,id,v):
