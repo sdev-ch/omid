@@ -27,3 +27,5 @@ Verified on Windows and Linux ([PR 9](https://github.com/sdev-ch/omid/pull/9), [
 
 ## Android field preview (new CI required)
 Separate gates: host bridge tests, native ARM64/x86_64 cross-compilation, APK signing and alignment, Android emulator JNI local execution, then physical Android/Android and Android/Web trials. See ANDROID-WEB-FIELD.md. No result until the relevant run or physical report is recorded.
+
+Android preview CI [52119095850](https://github.com/sdev-ch/omid/actions/runs/52119095850): seven jobs passed; APK includes ARM64/x86-64 Rust libraries, signature and alignment checked, Android emulator instrumentation job passed. [PR 10](https://github.com/sdev-ch/omid/pull/10) merged. [Development artifact](https://github.com/sdev-ch/omid/actions/runs/52119095850/artifacts/17980197245) (temporary CI retention). No physical-device result yet.

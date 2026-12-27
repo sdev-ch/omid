@@ -15,3 +15,5 @@ This repository, not a private conversation, is the engineering source of truth.
 - [Direct chat profile and proof](DIRECT-CHAT.md)
 
 - [Android / Web field-test kit](ANDROID-WEB-FIELD.md)
+
+- [UX 2027 direction and design proposal](UX-2027.md)
