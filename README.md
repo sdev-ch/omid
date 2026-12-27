@@ -10,6 +10,9 @@ The first browser client implements a two-party direct session with manually exc
 
 **Not a production-security release.** Browser and network behavior varies. Direct connectivity is not universal. Verify the full peer fingerprint over an independent trusted channel before accepting. Invitations contain network metadata. A malicious host or compromised browser/device can defeat application security.
 
+## Android-first testing
+See [Android / Web field-test kit](docs/ANDROID-WEB-FIELD.md) for the APK build, exact source archive and two-device test instructions. The Android preview includes both the bundled Web client and the actual ØMP Rust core; their identities and wire profiles are separate.
+
 ## Run
 
 From the repository root, with Python 3 installed:
@@ -33,7 +36,7 @@ For a first smoke test, use two separate browser profiles on the same machine or
 
     node --test tests/protocol.test.mjs
 
-Node.js 22+ recommended for protocol tests. The application has no package-install step. The native Rust preview implements mutually authenticated TCP/TLS, local encrypted identity, explicit IPv4/IPv6 contacts, bounded parallel paths, continuity and live path growth. Native GUI, duplex conversations, persistent encrypted conversations, QR pairing, files and packaging remain pending. EN/FR/AR are initial UI catalogs; Arabic needs native review.
+Node.js 22+ recommended for protocol tests. The application has no package-install step. The native Rust preview implements mutually authenticated TCP/TLS, local encrypted identity, explicit IPv4/IPv6 contacts, bounded parallel paths, continuity and live path growth. Native two-way text chat is validated on desktop CI; the Android field-test UI is in development. Full GUI, persistent encrypted conversations, QR pairing, files and production packaging remain pending. EN/FR/AR are initial UI catalogs; Arabic needs native review.
 
 Read [architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), [security](SECURITY.md) and [roadmap](docs/ROADMAP.md). See [LICENSE](LICENSE).
 
