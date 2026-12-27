@@ -25,6 +25,8 @@ Open http://localhost:8000/ in a current WebRTC-capable browser. HTTPS or localh
 5. When a direct data channel opens, send text. Audio/video requires explicit browser permission.
 6. Disconnect to release camera/microphone and clear the session's messages.
 
+Accepted invitations are single-use within their validity window in a browser profile. The inspector must observe a permitted selected candidate pair before text sending is enabled. This stricter policy can reduce compatibility on browsers that omit candidate statistics.
+
 For a first smoke test, use two separate browser profiles on the same machine or two devices on the same LAN. Some browsers conceal host candidates with mDNS; this can prevent remote connections. No server fallback is attempted.
 
 ## Development
