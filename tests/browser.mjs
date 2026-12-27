@@ -12,6 +12,9 @@ try{
  await Promise.all([a.goto(url),b.goto(url)]);
  for(const p of [a,b])await p.waitForFunction(()=>document.getElementById('identity').textContent.length>10);
  const id1=await a.locator('#identity').textContent(),id2=await b.locator('#identity').textContent();assert.notEqual(id1,id2);
+ // Cancel while permission acquisition is outstanding; late tracks must stop.
+ await a.evaluate(()=>{const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=constraints=>new Promise(resolve=>{window.releaseTestMedia=async()=>{const s=await original(constraints);window.testLateTracks=s.getTracks();resolve(s);navigator.mediaDevices.getUserMedia=original;};});});
+ await a.locator('#mode').selectOption('audio');await a.locator('#offer').click();await a.waitForFunction(()=>!!window.releaseTestMedia);await a.locator('#close').click();await a.evaluate(()=>window.releaseTestMedia());await a.waitForFunction(()=>window.testLateTracks?.every(t=>t.readyState==='ended')&&!document.getElementById('offer').disabled);assert.equal(await a.locator('#out').inputValue(),'');console.log('PASS cancelled permission acquisition releases late tracks');
  await a.reload();await a.waitForFunction(()=>document.getElementById('identity').textContent.length>10);assert.equal(await a.locator('#identity').textContent(),id1);
  await b.locator('#lang').selectOption('ar');assert.equal(await b.locator('html').getAttribute('dir'),'rtl');await b.locator('#lang').selectOption('fr');
  for(const selected of ['text','audio','video']){

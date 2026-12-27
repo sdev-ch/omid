@@ -27,3 +27,23 @@ test('signed challenge expiry and simultaneous single-use decode',async()=>{
  const r2=await signedReceiver(id,now),p2=await protectInvitation(r2.challenge,code,fp,now);
  const pending=r2.receive(p2.visual,p2.audio,now);r2.close();await assert.rejects(pending);
 });
+
+test('answer binds exact signed offer and intended recipient, legacy downgrade rejected',async()=>{
+ const {sealBoundAnswer,requireBoundAnswer}=await import('../src/protocol.mjs');
+ const now=Date.now(),a=await newIdentity(),b=await newIdentity(),id=sessionId();
+ const offer=await open(await seal(a,'offer',id,'text',sdp,now),now);
+ const other=await open(await seal(a,'offer',id,'text',sdp,now+1),now+1);
+ const answer=await open(await sealBoundAnswer(b,offer,sdp,now),now);
+ assert.equal(requireBoundAnswer(answer,offer),answer);
+ assert.throws(()=>requireBoundAnswer(answer,other));
+ const otherKey=await publicKey(b);assert.throws(()=>requireBoundAnswer(answer,{...offer,key:otherKey}));
+ assert.throws(()=>requireBoundAnswer({...answer,binding:null},offer));
+ await assert.rejects(seal(b,'answer',id,'text',sdp,now));
+ await assert.rejects(sealBoundAnswer(b,offer,sdp,offer.expires));
+});
+
+test('visual parser rejects oversize PNG dimensions before decoding',async()=>{
+ const {readVisual}=await import('../src/capsule.mjs');const h=new Uint8Array(33),v=new DataView(h.buffer);
+ h.set([137,80,78,71,13,10,26,10]);v.setUint32(8,13);h.set(new TextEncoder().encode('IHDR'),12);v.setUint32(16,100000);v.setUint32(20,100000);
+ await assert.rejects(readVisual(new Blob([h])),/PNG dimensions/);
+});

@@ -46,8 +46,8 @@
     {
       "id": "SEC-08",
       "severity": "medium",
-      "status": "open",
-      "detail": "offer transcript binding pending"
+      "status": "mitigated",
+      "detail": "bound answer implemented; negative and interoperability CI pending, independent review remains"
     },
     {
       "id": "SEC-09",
@@ -58,8 +58,8 @@
     {
       "id": "SEC-10",
       "severity": "medium",
-      "status": "open",
-      "detail": "sensor and image parser hardening pending; not exposed"
+      "status": "partial",
+      "detail": "visual PNG dimensions checked before decoding; real camera/audio and fuzzing pending"
     },
     {
       "id": "SEC-11",

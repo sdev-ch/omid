@@ -63,7 +63,9 @@ export function paintVisual(canvas,packet){
  for(let i=0;i<cells.length;i++){ctx.fillStyle='rgb('+PALETTE[cells[i]].join(',')+')';ctx.fillRect(X+(i%COLS)*CELL,Y+Math.floor(i/COLS)*CELL,CELL,CELL);}
 }
 export async function readVisual(file){
- if(file.size>12*1024*1024)throw Error('image size');
+ if(file.size<33||file.size>12*1024*1024)throw Error('image size');
+ const h=new Uint8Array(await file.slice(0,33).arrayBuffer()),v=new DataView(h.buffer);
+ if(!equal(h.subarray(0,8),Uint8Array.of(137,80,78,71,13,10,26,10))||v.getUint32(8)!==13||String.fromCharCode(...h.subarray(12,16))!=='IHDR'||v.getUint32(16)!==VISUAL_SIZE||v.getUint32(20)!==VISUAL_SIZE)throw Error('PNG dimensions or format');
  const image=await createImageBitmap(file);
  try{
   if(image.width!==VISUAL_SIZE||image.height!==VISUAL_SIZE)throw Error('visual dimensions');
