@@ -1,0 +1,26 @@
+name: Publish verified Android field preview
+on:
+  push:
+    branches: [distribution/0.1.0-field-ee2c62a]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: sdev-ch/omid
+    steps:
+      - name: Verify exact CI run and retrieve existing artifact
+        run: |
+          set -euo pipefail
+          gh api repos/sdev-ch/omid/actions/runs/52127827056 | jq -e '.status == "completed" and .conclusion == "success" and .head_sha == "ee2c62ae06672b44a1d1bf8f3cae684fa3055b73"'
+          mkdir -p preview
+          gh run download 52127827056 --name omid-android-0.1.0-field-preview --dir preview
+          cd preview
+          printf '%s\n' '65ab62bdd68da14be45b44ac3278f15f312e4ed1b2f2a6a2c1d150d189899e67  omid-0.1.0-android-debug.apk' '26e0f9f18bb9530f94f2b192e8bf91b3545280134252b07cbbbdc087de3d060a  omid-corresponding-source.zip' | sha256sum -c -
+          gh release create v0.1.0-field-ee2c62a omid-0.1.0-android-debug.apk omid-corresponding-source.zip SHA256SUMS.txt --target ee2c62ae06672b44a1d1bf8f3cae684fa3055b73 --prerelease --title 'Ømid 0.1.0 — Android field preview' --notes 'Debug-signed test APK. Exact artifact from successful CI run 52127827056. Source and checksums included. Use test identities only; no production security certification. Matching Web: https://sdev-ch.github.io/omid/ . SDEV / AGPL-3.0-only. AIO engineering label.'
