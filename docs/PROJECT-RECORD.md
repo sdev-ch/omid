@@ -27,3 +27,5 @@ No guarantee of communication without a reachable address; two restrictive NATs 
 Clone main, read INDEX and PROTOCOLS, run locked Rust and Web tests, inspect recent pull requests and CI, then implement the next PRODUCT-GATES item without compromising invariants. Keep historical specs and append changes. Record failure cases and not-tested hardware. Do not disclose private user data in the public repository.
 
 ADR-13 (2026-12-27): User prioritizes Android and Web for physical trials, Rust from first Android build. Keep the proven browser profile and native ØMP chat distinct; expose no JNI to JavaScript. Add an explicit field-test harness and reproducible APK before expanding UI or claiming cross-profile interoperability. No runtime local HTTP service.
+
+ADR-15: explore recipient-bound split invitations with short acoustic share and scalable visual ciphertext, optional user-chosen independent channels for remote pairing, and offline portable identity without telephone or central account. No acoustic-only plaintext in product UX. Local carrier proof is distinct from sensor/device validation. See SPLIT-AND-IDENTITY.md.

@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/protocol.test.mjs
+      - run: node --test tests/protocol.test.mjs tests/capsule.test.mjs tests/split.test.mjs
       - run: node --check src/app.mjs
   browser:
     runs-on: ubuntu-24.04

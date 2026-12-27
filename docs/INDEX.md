@@ -17,3 +17,5 @@ This repository, not a private conversation, is the engineering source of truth.
 - [Android / Web field-test kit](ANDROID-WEB-FIELD.md)
 
 - [UX 2027 direction and design proposal](UX-2027.md)
+
+- [ØMP Split and portable identity laboratory](SPLIT-AND-IDENTITY.md)
