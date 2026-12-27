@@ -1,7 +1,7 @@
 //! Ømid peer path renewal: authenticated, bounded in-band reachability.
 //! This is an application protocol over existing TLS, not a new cipher or NAT bypass.
 use super::*;
-use std::net::{IpAddr,SocketAddr};
+use std::net::SocketAddr;
 pub(super) const ALPN:&[u8]=b"omid-continuity/2";
 const HELLO:&[u8;4]=b"OMJ2";
 const REPLY:&[u8;4]=b"OMH2";
@@ -262,8 +262,8 @@ mod tests{
         let session=[8;16];let hello=client_join(&mut p,session,None,Instant::now()+timeout).unwrap();
         let mut wrong=connect_paths(&alice,&b_pin,&[second],timeout,ALPN).unwrap().pop().unwrap();
         assert!(client_join(&mut wrong,session,Some(hello.token),Instant::now()+timeout).is_err());
-        let data=Frame{kind:DATA,session,seq:0,body:"original".into()};transact(&mut p,&data,timeout).unwrap();
-        let finish=Frame{kind:FINISH,session,seq:1,body:String::new()};transact(&mut p,&finish,timeout).unwrap();
+        let data=Frame{kind:DATA,session,seq:0,body:"original".into()};transact(&mut p.stream,&data,timeout).unwrap();
+        let finish=Frame{kind:FINISH,session,seq:1,body:String::new()};transact(&mut p.stream,&finish,timeout).unwrap();
         assert_eq!(s1.join().unwrap().unwrap().messages,vec!["original"]);
         assert!(s2.join().unwrap().unwrap().messages.is_empty());
     }
