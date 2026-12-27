@@ -48,6 +48,28 @@ fn persistent(args:&[String])->Result<bool>{
    Contact::new(id.public_certificate(),&paths)?.save_new(Path::new(&args[2]))?;
    println!("Public contact card saved. Share privately. Certificate SHA-256: {}",id.fingerprint());
   }
+  "listen-session"|"send-session"=>{
+   use omid_native::continuity::{receive_session,send_session,MAX_SESSION_MESSAGES};
+   if (command=="listen-session"&&args.len()<4)||(command=="send-session"&&args.len()!=3){return Err("listen-session VAULT PEER_CARD BIND... | send-session VAULT PEER_CARD".into());}
+   let pass=password()?;let id=vault::load(Path::new(&args[1]),pass.as_bytes())?;drop(pass);
+   let peer=trusted_card(&args[2])?;let timeout=Duration::from_secs(3);
+   if command=="listen-session"{
+    if args.len()-3>omid_native::MAX_PATHS{return Err("too many listeners".into());}
+    let mut listeners=Vec::new();for a in &args[3..]{let addr:SocketAddr=a.parse()?;listeners.push(TcpListener::bind(addr)?);}
+    println!("Listening directly for one session (60 second window)");
+    let report=receive_session(listeners,&id,peer.certificate(),timeout,Duration::from_secs(60))?;
+    for (n,body) in report.messages.iter().enumerate(){println!("Accepted {}: {body:?}",n+1);}
+    println!("Received {}; duplicate frames suppressed {}; finish received {}",report.messages.len(),report.duplicates,report.finished);
+    if !report.finished{return Err("session incomplete; received prefix shown above".into());}
+   }else{
+    let mut messages=Vec::new();
+    while messages.len()<MAX_SESSION_MESSAGES{let body=line("Message (blank line to send batch): ",MAX_MESSAGE)?;if body.is_empty(){break;}messages.push(body);}
+    let report=send_session(&id,peer.certificate(),peer.addresses(),&messages,timeout)?;
+    println!("Authenticated paths: {}; confirmed: {}/{}; failed paths: {}; finish acknowledged: {}",report.established_paths,report.confirmed,messages.len(),report.failed_paths,report.finished);
+    if let Some(n)=report.uncertain_sequence{println!("Delivery unknown for message {}; do not automatically resend.",n+1);}
+    if !report.finished{return Err("session incomplete; do not assume delivery".into());}
+   }
+  }
   "listen-with"|"send-with"=>{
    if args.len()!=if command=="listen-with"{4}else{3}{return Err("listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD".into());}
    let pass=password()?;let id=vault::load(Path::new(&args[1]),pass.as_bytes())?;drop(pass);
@@ -67,7 +89,7 @@ fn persistent(args:&[String])->Result<bool>{
 fn run()->Result<()>{
     let args:Vec<_>=std::env::args().skip(1).collect();
     if persistent(&args)?{return Ok(());}
-    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
+    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | listen-session VAULT PEER_CARD BIND... | send-session VAULT PEER_CARD | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
     let identity=Identity::generate()?;
     let listener=if args[0]=="listen"{
       if args.len()!=2{return Err("listen requires one numeric address".into());}

@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 pub mod vault;
 pub mod contact;
+pub mod continuity;
 // Native transport preview. No DNS, discovery, signaling, proxy or relay.
 use rustls::{
     pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, ServerName},
@@ -81,7 +82,10 @@ fn server_config(identity: &Identity, peer: &[u8]) -> Result<Arc<ServerConfig>> 
     Ok(Arc::new(config))
 }
 fn verify_peer(certs: Option<&[CertificateDer<'_>]>, alpn: Option<&[u8]>, pin: &[u8]) -> Result<()> {
-    if alpn != Some(ALPN) || !matches!(certs, Some(c) if c.len()==1 && c[0].as_ref()==pin) {
+    verify_peer_protocol(certs,alpn,pin,ALPN)
+}
+fn verify_peer_protocol(certs: Option<&[CertificateDer<'_>]>, alpn: Option<&[u8]>, pin: &[u8], protocol: &[u8]) -> Result<()> {
+    if alpn != Some(protocol) || !matches!(certs, Some(c) if c.len()==1 && c[0].as_ref()==pin) {
         return Err(invalid("peer identity or protocol does not match").into());
     }
     Ok(())
@@ -122,7 +126,7 @@ impl Write for DeadlineSocket {
     }
     fn flush(&mut self)->io::Result<()> {self.remaining()?;self.socket.flush()}
 }
-fn dial(config:Arc<ClientConfig>,peer:&[u8],address:SocketAddr,until:Instant)
+fn dial(config:Arc<ClientConfig>,peer:&[u8],address:SocketAddr,until:Instant,protocol:&[u8])
     ->Result<StreamOwned<ClientConnection,DeadlineSocket>> {
     let remaining=until.saturating_duration_since(Instant::now());
     if remaining.is_zero(){return Err(invalid("path deadline").into());}
@@ -131,7 +135,7 @@ fn dial(config:Arc<ClientConfig>,peer:&[u8],address:SocketAddr,until:Instant)
     let mut socket=DeadlineSocket{socket,until};
     let mut conn=ClientConnection::new(config,ServerName::try_from(NAME)?.to_owned())?;
     while conn.is_handshaking(){conn.complete_io(&mut socket)?;}
-    verify_peer(conn.peer_certificates(),conn.alpn_protocol(),peer)?;
+    verify_peer_protocol(conn.peer_certificates(),conn.alpn_protocol(),peer,protocol)?;
     Ok(StreamOwned::new(conn,socket))
 }
 
@@ -153,7 +157,7 @@ pub fn send(
     for address in paths {
         let tx=tx.clone();let config=config.clone();let pin=pin.clone();
         thread::Builder::new().name("omid-path".into()).spawn(move||{
-            if let Ok(stream)=dial(config,&pin,address,until){let _=tx.send((address,stream));}
+            if let Ok(stream)=dial(config,&pin,address,until,ALPN){let _=tx.send((address,stream));}
         })?;
     }
     drop(tx);

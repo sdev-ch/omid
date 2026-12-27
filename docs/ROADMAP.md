@@ -4,7 +4,8 @@
 - [x] Browser vertical slice: signed manual pairing, identity, text, optional media, inspector, initial catalogs.
 - [ ] Independent security review and real-device cross-browser test matrix.
 - [x] Native TCP/TLS vertical slice with authenticated endpoints, encrypted identity vaults, manual contact cards and concurrent direct candidate selection.
-- [ ] Native QUIC, consented router mappings, secure platform credential stores and active path migration.
+- [x] Native bounded text-batch continuity across multiple retained authenticated sockets, with receipt-loss fault injection and duplicate suppression.
+- [ ] Interactive duplex sessions, replenishing lost paths, native QUIC, consented router mappings, secure platform credential stores and media migration.
 - [ ] Living contacts, local encrypted outbox, reconnection, multiple interfaces and bounded path selection.
 - [ ] QR exchange and accessible native UI with localization parity.
 - [ ] Reproducible native builds and distribution: Android, Windows, Linux. Validate platform background behavior honestly.

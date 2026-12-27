@@ -13,3 +13,7 @@
 Do not conflate same-host fake-media testing with real cross-network connectivity or physical camera testing. Do not claim a gate passes without a linked run or documented result.
 
 Native transport CI: require Windows and Linux compilation, mutual authentication, wrong-peer rejection, pre-send fallback, bounded frames and candidate validation. Do not mark physical networking, active multipath or native application gates as passed from loopback tests.
+
+### Native continuity gate
+
+Require explicit receipt-loss fault injection after recipient memory commit; confirm sender switches to another already authenticated socket, the receiver returns an ordered non-duplicated batch, and all-path loss reports ambiguity. Reject wrong peer certificate, invalid frames, sequence gaps, conflicting duplicate content and cross-session frames. These are loopback tests, not evidence of Wi-Fi/mobile handover.
