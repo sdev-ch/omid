@@ -1,0 +1,26 @@
+name: Publish verified Android consumer field preview
+on:
+  push:
+    branches: [distribution/0.1.0-field-6aaa2fb]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: sdev-ch/omid
+    steps:
+      - name: Verify exact successful CI and publish unchanged bytes
+        run: |
+          set -euo pipefail
+          gh api repos/sdev-ch/omid/actions/runs/52140387500 | jq -e '.status == "completed" and .conclusion == "success" and .head_sha == "6aaa2fb4a5d3f78b98e126fe8c9834c32c46e0c0"'
+          mkdir -p preview
+          gh run download 52140387500 --name omid-android-0.1.0-field-preview --dir preview
+          cd preview
+          printf '%s\n' '0df5c603a1537a4334190fefb45321cd45bfd38b184d87b0f14020a1e37fc771  omid-0.1.0-android-debug.apk' '5846beadfc7b8e7e7939aafc0827acaecb96e935dedd4add5f1a3d1fc63e40a3  omid-corresponding-source.zip' | sha256sum -c -
+          gh release create v0.1.0-field-6aaa2fb omid-0.1.0-android-debug.apk omid-corresponding-source.zip SHA256SUMS.txt --target 6aaa2fb4a5d3f78b98e126fe8c9834c32c46e0c0 --prerelease --title 'Ømid 0.1.0 — Consumer field preview' --notes 'Debug-signed development APK. Exact artifact from successful CI run 52140387500. New consumer interface and blue Ø icon. Use test identities only; physical tests and independent security assessment pending. Matching Web https://sdev-ch.github.io/omid/ . Source and checksums included. SDEV / AGPL-3.0-only. AIO engineering label.'
