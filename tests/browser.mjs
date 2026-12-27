@@ -17,7 +17,16 @@ try{
  for(const selected of ['text','audio','video']){
   await a.locator('#mode').selectOption(selected);await a.locator('#offer').click();await a.waitForFunction(()=>document.getElementById('out').value.startsWith('OMP1.'));
   if(selected!=='text')assert.equal(await a.evaluate(()=>document.getElementById('localVideo').srcObject.getTracks().every(t=>!t.enabled)),true);
-  usedOffer=await a.locator('#out').inputValue();await b.locator('#in').fill(usedOffer);await b.locator('#accept').click();await b.locator('#verifyBox').waitFor({state:'visible'});assert.equal(await b.locator('#peerFingerprint').textContent(),id1);assert.equal(await b.locator('#verifyMode').textContent(),{text:'Texte',audio:'Audio',video:'Vidéo'}[selected]);assert.equal(await b.locator('#confirm').isDisabled(),true);await b.locator('#verified').check();await b.locator('#confirm').click();await b.waitForFunction(()=>document.getElementById('out').value.startsWith('OMP1.'));
+  usedOffer=await a.locator('#out').inputValue();
+  if(selected==='text'){
+   for(const p of [a,b])await p.locator('#splitLab summary').click();
+   await b.locator('#splitNew').click();await b.waitForFunction(()=>document.getElementById('splitChallengeOut').value.startsWith('OMSC2.'));
+   await a.locator('#splitChallengeIn').fill(await b.locator('#splitChallengeOut').inputValue());await a.locator('#splitInspect').click();await a.waitForFunction(()=>document.getElementById('splitRecipient').textContent.length>10);
+   await a.locator('#splitExpected').fill(id2);await a.locator('#splitMake').click();await a.waitForFunction(()=>document.getElementById('splitSoundOut').value.length===75);
+   await b.locator('#splitVisualIn').fill(await a.locator('#splitVisualOut').inputValue());await b.locator('#splitSoundIn').fill(await a.locator('#splitSoundOut').inputValue());await b.locator('#splitRead').click();await b.waitForFunction(()=>document.getElementById('in').value.startsWith('OMP1.'));
+   assert.equal(await b.locator('#in').inputValue(),usedOffer);assert.equal(await b.locator('#verifyBox').isVisible(),false);
+   console.log('PASS signed Split invitation through actual UI without auto-connect');
+  }else await b.locator('#in').fill(usedOffer);await b.locator('#accept').click();await b.locator('#verifyBox').waitFor({state:'visible'});assert.equal(await b.locator('#peerFingerprint').textContent(),id1);assert.equal(await b.locator('#verifyMode').textContent(),{text:'Texte',audio:'Audio',video:'Vidéo'}[selected]);assert.equal(await b.locator('#confirm').isDisabled(),true);await b.locator('#verified').check();await b.locator('#confirm').click();await b.waitForFunction(()=>document.getElementById('out').value.startsWith('OMP1.'));
   await a.locator('#in').fill(await b.locator('#out').inputValue());await a.locator('#accept').click();await a.locator('#verifyBox').waitFor({state:'visible'});assert.equal(await a.locator('#peerFingerprint').textContent(),id2);await a.locator('#verified').check();await a.locator('#confirm').click();
   for(const p of [a,b]){await p.waitForFunction(()=>!document.getElementById('send').disabled,{},{timeout:25000});assert.match(await p.locator('#pairType').textContent(),/^(host|prflx) \/ (host|prflx)$/);}
   await a.locator('#message').fill('Ømid <b>plain text</b>');await a.locator('#send').click();await b.locator('.bubble').filter({hasText:'Ømid <b>plain text</b>'}).waitFor();assert.equal(await b.locator('.bubble b').count(),0);

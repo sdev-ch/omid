@@ -130,7 +130,7 @@ public final class MainActivity extends Activity {
         action(l,tr("Connect and test","Connecter et tester"),()->fieldTest(false));
         result=label(l,tr("No test executed yet.","Aucun test exécuté."));
         action(l,tr("Copy test result","Copier le résultat du test"),()->copy(result.getText().toString()));
-        label(l,"AIO · © 2026 SDEV / AIO contributors · AGPL-3.0-only");
+        ImageView mark=new ImageView(this);mark.setImageResource(ch.sdev.omid.R.drawable.aio_mark);mark.setColorFilter(0xFFA99CFF);mark.setContentDescription("AIO — Human engineering · AI augmented · Open source");LinearLayout.LayoutParams markParams=new LinearLayout.LayoutParams((int)(38*getResources().getDisplayMetrics().density),(int)(25*getResources().getDisplayMetrics().density));l.addView(mark,markParams);label(l,"© 2026 SDEV / AIO contributors · AGPL-3.0-only");
         return scroll;
     }
     private void copy(String s){if(!"—".equals(s))((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Ømid",s));}

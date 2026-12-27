@@ -5,6 +5,7 @@
 import {seal,open,publicKey,fingerprint,sessionId,validatePacket,validateSdp,allowedCandidatePair,MAX_BUFFERED_BYTES} from './protocol.mjs';
 import {loadIdentity,consumeOffer} from './identity.mjs';
 import {catalogs,locale} from './locales.mjs';
+import {mountPairTest} from './pair-test.mjs';
 const $=id=>document.getElementById(id);
 const read=(key,fallback)=>{try{return localStorage.getItem(key)||fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
@@ -75,5 +76,6 @@ $('diagnose').onclick=()=>{
  $('diagnostic').value=JSON.stringify(report,null,2);$('diagnostic').hidden=false;$('copyDiagnostic').hidden=false;
 };
 $('copyDiagnostic').onclick=()=>copy($('diagnostic').value,$('diagnostic'));
+mountPairTest({identity:()=>identity,t,canRun:()=>!busy&&!pending&&['idle','offered','answering'].includes(phase),receiveCode:code=>{$('in').value=code;}});
 translate();controls();
 (async()=>{try{if(!isSecureContext||!globalThis.crypto?.subtle||!globalThis.RTCPeerConnection)throw Error('unsupported');identity=await loadIdentity();$('identity').textContent=await fingerprint(await publicKey(identity));status('ready');}catch{identity=null;status('unsupported','error');}finally{controls();}})();

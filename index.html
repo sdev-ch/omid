@@ -30,6 +30,19 @@ Current combined distribution; prior MIT grants remain valid for previously lice
 <label for="out" data-i="out">My invitation / reply</label><textarea id="out" rows="3" readonly dir="ltr" spellcheck="false"></textarea><button id="copy" data-i="copy">Copy</button>
 <label for="in" data-i="incoming">Received invitation / reply</label><textarea id="in" rows="3" dir="ltr" spellcheck="false" maxlength="262144"></textarea><button class="primary" id="accept" data-i="accept">Verify and connect</button>
 <div id="verifyBox" hidden><p data-i="verifyHelp">Compare this entire fingerprint with the other person's own identity using an independent trusted channel. The signature alone does not identify the person.</p><p><span data-i="mode">Session mode</span>: <strong id="verifyMode"></strong></p><output id="peerFingerprint" class="fingerprint" dir="ltr"></output><label class="check"><input type="checkbox" id="verified"><span data-i="verified">I verified this fingerprint independently.</span></label><button id="confirm" class="primary" disabled data-i="confirm">Confirm and continue</button><button id="cancel" data-i="cancel">Cancel</button></div>
+<details id="splitLab"><summary data-i="splitTitle">ØMP Split — test</summary><div class="lab-group">
+<p data-i="splitHelp"></p><p id="splitStatus" role="status"></p>
+<h3 data-i="splitReceive"></h3><button id="splitNew" type="button" data-i="splitNew"></button>
+<label for="splitChallengeOut" data-i="splitChallenge"></label><textarea id="splitChallengeOut" readonly rows="2" dir="ltr" spellcheck="false"></textarea><button data-split-copy="splitChallengeOut" data-i="copy"></button>
+<label for="splitVisualIn" data-i="splitVisualIn"></label><textarea id="splitVisualIn" maxlength="350000" rows="2" dir="ltr" spellcheck="false" autocomplete="off"></textarea>
+<label for="splitSoundIn" data-i="splitSoundIn"></label><textarea id="splitSoundIn" maxlength="75" rows="2" dir="ltr" spellcheck="false" autocomplete="off"></textarea>
+<button class="primary" id="splitRead" data-i="splitRead"></button>
+<h3 data-i="splitSend"></h3><label for="splitChallengeIn" data-i="splitChallengeIn"></label><textarea id="splitChallengeIn" maxlength="1024" rows="2" dir="ltr" spellcheck="false" autocomplete="off"></textarea><button id="splitInspect" data-i="splitInspect"></button><output id="splitRecipient" class="fingerprint" dir="ltr"></output>
+<label for="splitExpected" data-i="splitExpected"></label><textarea id="splitExpected" maxlength="79" rows="2" dir="ltr" spellcheck="false" autocomplete="off"></textarea>
+<button class="primary" id="splitMake" data-i="splitMake"></button>
+<label for="splitVisualOut" data-i="splitVisualOut"></label><textarea id="splitVisualOut" readonly rows="2" dir="ltr" spellcheck="false"></textarea><button data-split-copy="splitVisualOut" data-i="copy"></button>
+<label for="splitSoundOut" data-i="splitSoundOut"></label><textarea id="splitSoundOut" readonly rows="2" dir="ltr" spellcheck="false"></textarea><button data-split-copy="splitSoundOut" data-i="copy"></button>
+<button id="splitClear" data-i="splitClear"></button></div></details>
 <button id="close" class="danger" data-i="disconnect">Disconnect / reset</button>
 </section>
 <section class="panel chat" aria-labelledby="chatTitle"><div class="sectionhead"><span class="step">02</span><h2 id="chatTitle" data-i="conversation">Conversation</h2></div>
