@@ -78,6 +78,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: rustup toolchain install 1.101.0 --profile minimal
+      - uses: android-actions/setup-android@v3
       - name: Install Android SDK and NDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
       - name: Compile real Rust core for Android ARM64 and x86-64
