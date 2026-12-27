@@ -1,6 +1,7 @@
 //! Bounded direct multi-path text session. A new ALPN preserves the legacy
 //! one-message transport. No external discovery, relay, DNS or service.
 use super::*;
+pub mod renewal;
 use ring::rand::{SecureRandom,SystemRandom};
 use std::sync::Mutex;
 const SESSION_ALPN:&[u8]=b"omid-continuity/1";
@@ -98,10 +99,10 @@ pub struct ReceiveReport{
 fn check_timeout(timeout:Duration)->Result<()>{
     if timeout.is_zero()||timeout>Duration::from_secs(10){return Err(invalid("path timeout must be between zero and ten seconds").into());}Ok(())
 }
-fn connect_paths(identity:&Identity,peer:&[u8],addresses:&[SocketAddr],timeout:Duration)->Result<Vec<Path>>{
+fn connect_paths(identity:&Identity,peer:&[u8],addresses:&[SocketAddr],timeout:Duration,protocol:&[u8])->Result<Vec<Path>>{
     let addresses=candidates(addresses)?;
     let mut config=client_config(identity,peer)?;
-    Arc::get_mut(&mut config).ok_or_else(||invalid("configuration already shared"))?.alpn_protocols=vec![SESSION_ALPN.to_vec()];
+    Arc::get_mut(&mut config).ok_or_else(||invalid("configuration already shared"))?.alpn_protocols=vec![protocol.to_vec()];
     let deadline=Instant::now()+timeout;
     let (tx,rx)=mpsc::channel();
     // Join all dialers before returning: no detached handshakes or unlimited
@@ -111,7 +112,7 @@ fn connect_paths(identity:&Identity,peer:&[u8],addresses:&[SocketAddr],timeout:D
             let tx=tx.clone();let config=config.clone();
             scope.spawn(move||{
                 let started=Instant::now();
-                if let Ok(stream)=dial(config,peer,address,deadline,SESSION_ALPN){
+                if let Ok(stream)=dial(config,peer,address,deadline,protocol){
                     let _=tx.send(Path{address,stream,score:started.elapsed()});
                 }
             });
@@ -153,26 +154,31 @@ pub fn send_session(identity:&Identity,peer:&[u8],addresses:&[SocketAddr],messag
         return Err(invalid("invalid session message batch").into());
     }
     let mut session=[0;16];SystemRandom::new().fill(&mut session).map_err(|_|invalid("session random"))?;
-    let mut paths=connect_paths(identity,peer,addresses,timeout)?;
+    let paths=connect_paths(identity,peer,addresses,timeout,SESSION_ALPN)?;
+    Ok(send_frames(paths,session,messages,timeout))
+}
+fn send_frames(mut paths:Vec<Path>,session:SessionId,messages:&[String],timeout:Duration)->SendReport{
     let mut report=SendReport{established_paths:paths.len(),confirmed:0,uncertain_sequence:None,finished:false,failed_paths:0,used_paths:Vec::new()};
     for (n,body) in messages.iter().enumerate(){
-        if paths.is_empty(){return Ok(report);}
+        if paths.is_empty(){return report;}
         let frame=Frame{kind:DATA,session,seq:n as u32,body:body.clone()};
-        if !deliver(&mut paths,&frame,timeout,&mut report){report.uncertain_sequence=Some(n);return Ok(report);}
+        if !deliver(&mut paths,&frame,timeout,&mut report){report.uncertain_sequence=Some(n);return report;}
         report.confirmed+=1;
     }
     let finish=Frame{kind:FINISH,session,seq:messages.len() as u32,body:String::new()};
     report.finished=deliver(&mut paths,&finish,timeout,&mut report);
-    Ok(report)
+    report
 }
 fn serve_socket(socket:TcpStream,config:Arc<ServerConfig>,peer:&[u8],ledger:&Mutex<Ledger>,until:Instant,path_timeout:Duration,
-    after_commit:&impl Fn(&Frame)->bool)->Result<()>{
+    after_commit:&impl Fn(&Frame)->bool,join:Option<&renewal::ServerJoin>)->Result<()>{
     socket.set_nonblocking(false)?;socket.set_nodelay(true)?;
     let mut socket=DeadlineSocket{socket,until:until.min(Instant::now()+path_timeout)};
     let mut conn=ServerConnection::new(config)?;
     while conn.is_handshaking(){conn.complete_io(&mut socket)?;}
-    verify_peer_protocol(conn.peer_certificates(),conn.alpn_protocol(),peer,SESSION_ALPN)?;
+    let protocol=if join.is_some(){renewal::ALPN}else{SESSION_ALPN};
+    verify_peer_protocol(conn.peer_certificates(),conn.alpn_protocol(),peer,protocol)?;
     let mut stream=StreamOwned::new(conn,socket);
+    if let Some(join)=join{stream.sock.until=until.min(Instant::now()+path_timeout);join.accept(&mut stream,ledger)?;}
     loop{
         stream.sock.until=until;
         let frame=read_frame(&mut stream)?;
@@ -187,15 +193,19 @@ fn serve_socket(socket:TcpStream,config:Arc<ServerConfig>,peer:&[u8],ledger:&Mut
 }
 fn receive_inner(listeners:Vec<TcpListener>,identity:&Identity,peer:&[u8],path_timeout:Duration,lifetime:Duration,
     after_commit:impl Fn(&Frame)->bool+Sync)->Result<ReceiveReport>{
+    receive_with(listeners,identity,peer,path_timeout,lifetime,after_commit,None)
+}
+fn receive_with(listeners:Vec<TcpListener>,identity:&Identity,peer:&[u8],path_timeout:Duration,lifetime:Duration,
+    after_commit:impl Fn(&Frame)->bool+Sync,join:Option<renewal::ServerJoin>)->Result<ReceiveReport>{
     check_timeout(path_timeout)?;
     if listeners.is_empty()||listeners.len()>MAX_PATHS||lifetime.is_zero()||lifetime>MAX_LIFETIME{return Err(invalid("invalid listener count or lifetime").into());}
     let mut config=server_config(identity,peer)?;
-    Arc::get_mut(&mut config).ok_or_else(||invalid("configuration already shared"))?.alpn_protocols=vec![SESSION_ALPN.to_vec()];
+    Arc::get_mut(&mut config).ok_or_else(||invalid("configuration already shared"))?.alpn_protocols=vec![if join.is_some(){renewal::ALPN.to_vec()}else{SESSION_ALPN.to_vec()}];
     for listener in &listeners{listener.set_nonblocking(true)?;}
     let ledger=Mutex::new(Ledger::default());let until=Instant::now()+lifetime;
     thread::scope(|scope|{
         for listener in listeners{
-            let config=config.clone();let ledger=&ledger;let after_commit=&after_commit;
+            let config=config.clone();let ledger=&ledger;let after_commit=&after_commit;let join=join.as_ref();
             scope.spawn(move||{
                 let mut attempts=0;
                 while Instant::now()<until&&attempts<MAX_ATTEMPTS_PER_LISTENER{
@@ -203,7 +213,7 @@ fn receive_inner(listeners:Vec<TcpListener>,identity:&Identity,peer:&[u8],path_t
                     match listener.accept(){
                         Ok((socket,_))=>{
                             attempts+=1;
-                            let _=serve_socket(socket,config.clone(),peer,ledger,until,path_timeout,after_commit);
+                            let _=serve_socket(socket,config.clone(),peer,ledger,until,path_timeout,after_commit,join);
                         }
                         Err(e) if e.kind()==io::ErrorKind::WouldBlock=>thread::sleep(Duration::from_millis(10)),
                         Err(e) if e.kind()==io::ErrorKind::Interrupted=>continue,
