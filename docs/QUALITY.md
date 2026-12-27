@@ -17,3 +17,7 @@ Native transport CI: require Windows and Linux compilation, mutual authenticatio
 ### Native continuity gate
 
 Require explicit receipt-loss fault injection after recipient memory commit; confirm sender switches to another already authenticated socket, the receiver returns an ordered non-duplicated batch, and all-path loss reports ambiguity. Reject wrong peer certificate, invalid frames, sequence gaps, conflicting duplicate content and cross-session frames. These are loopback tests, not evidence of Wi-Fi/mobile handover.
+
+### Peer path renewal gate
+
+Start with one known endpoint, learn an additional endpoint through authenticated TLS, attach it to the same session token, inject loss of the bootstrap receipt after commit, and verify ordered non-duplicated delivery through the learned endpoint. Test invalid hints, unknown-IP opt-in and a distinct receiver ledger with the same certificate. No claim of physical interface migration or unrestricted NAT traversal from this experiment.
