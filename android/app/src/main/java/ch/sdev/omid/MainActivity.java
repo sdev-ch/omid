@@ -44,7 +44,7 @@ public final class MainActivity extends Activity {
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         nativePane=buildNative();
         root.addView(nativePane,new LinearLayout.LayoutParams(-1,0,1));nativePane.setVisibility(View.GONE);
-        webTab.setOnClickListener(v->{nativePane.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);});
+        webTab.setOnClickListener(v->{cancelNativeField();nativePane.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);});
         rustTab.setOnClickListener(v->{if(pending!=null){pending.deny();pending=null;}web.evaluateJavascript("window.dispatchEvent(new Event('omid-background'))",null);web.setVisibility(View.GONE);nativePane.setVisibility(View.VISIBLE);});
         setContentView(root);web.loadUrl(HOME);
     }
@@ -138,7 +138,7 @@ public final class MainActivity extends Activity {
         String fp=peerFingerprint.getText().toString().trim();String card=peerCard.getText().toString();
         if(fp.length()!=64||card.isEmpty()){result.setText(tr("Verify the peer fingerprint and paste its card first.","Vérifiez l’empreinte du contact et collez sa carte."));return;}
         String endpoint=listen?address.getText().toString().trim():"";
-        runNative((listen?"listen":"connect")+"\n"+endpoint+"\n"+fp+"\n"+card,result::setText);
+        try{String ticket=NativeBridge.call("epoch");runNative((listen?"listen":"connect")+"\n"+ticket+"\n"+endpoint+"\n"+fp+"\n"+card,result::setText);}catch(RuntimeException|LinkageError e){result.setText("ERROR: native operation unavailable");}
     }
     private void runNative(String command,Consumer<String> consumer){
         if(nativeBusy||disposed)return;nativeBusy=true;for(Button b:nativeButtons)b.setEnabled(false);
@@ -150,13 +150,15 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->{if(disposed)return;nativeBusy=false;for(Button b:nativeButtons)b.setEnabled(true);if(done.startsWith("ERROR"))result.setText(done);else{consumer.accept(done);if(!command.equals("proof")&&!command.startsWith("listen")&&!command.startsWith("connect"))result.setText(tr("Ready.","Prêt."));}});
         });
     }
+    private void cancelNativeField(){try{NativeBridge.call("cancel");}catch(RuntimeException|LinkageError ignored){}}
     @Override protected void onStop(){
+        cancelNativeField();
         if(pending!=null){pending.deny();pending=null;}
         if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('omid-background'))",null);
         super.onStop();
     }
     @Override protected void onDestroy(){
-        disposed=true;if(pending!=null){pending.deny();pending=null;}
+        cancelNativeField();disposed=true;if(pending!=null){pending.deny();pending=null;}
         worker.shutdownNow();if(web!=null){web.stopLoading();web.destroy();web=null;}
         super.onDestroy();
     }

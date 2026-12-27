@@ -19,3 +19,5 @@ Next engineering priority after recovery: bidirectional usable session and physi
 Android and Web now take precedence over Windows GUI for physical testing. Android preview: bundled WebRTC and Rust JNI, dual-mode test harness, debug APK and corresponding source in CI. Physical tests remain pending; no Play Store readiness claim. See ANDROID-WEB-FIELD.md.
 
 Release security gate: all high findings from SECURITY-REVIEW-2026-12-27.md resolved and regression-tested on the release SHA, independent review, dependency and build provenance verification, physical-device privacy/sensor tests. No public production release on green CI alone.
+
+DevSecOps: `python3 security/check.py --release` must pass before production packaging. The CI security-policy job is required by the Android debug job; repository-wide required checks still need administrator enforcement. Open findings prevent production.

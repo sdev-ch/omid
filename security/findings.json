@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "findings": [
+    {
+      "id": "SEC-01",
+      "severity": "high",
+      "status": "mitigated",
+      "detail": "signed challenge and independent fingerprint; independent review pending"
+    },
+    {
+      "id": "SEC-02",
+      "severity": "high",
+      "status": "mitigated",
+      "detail": "media track gate; physical packet test pending"
+    },
+    {
+      "id": "SEC-03",
+      "severity": "high",
+      "status": "mitigated",
+      "detail": "generation guards; physical cancellation pending"
+    },
+    {
+      "id": "SEC-04",
+      "severity": "medium",
+      "status": "mitigated",
+      "detail": "expiry and cancellation checks"
+    },
+    {
+      "id": "SEC-05",
+      "severity": "high",
+      "status": "partial",
+      "detail": "listener cancellation and Android lifecycle wiring; connector in-flight cancellation and device validation pending"
+    },
+    {
+      "id": "SEC-06",
+      "severity": "high",
+      "status": "open",
+      "detail": "portable identity not exposed; rotation and recovery threat model pending"
+    },
+    {
+      "id": "SEC-07",
+      "severity": "high",
+      "status": "partial",
+      "detail": "bounded chat handshake slots; sustained saturation and other native profiles pending"
+    },
+    {
+      "id": "SEC-08",
+      "severity": "medium",
+      "status": "open",
+      "detail": "offer transcript binding pending"
+    },
+    {
+      "id": "SEC-09",
+      "severity": "high",
+      "status": "partial",
+      "detail": "pinned actions, RustSec and dependency inventory; Gradle/JS scanning and provenance pending"
+    },
+    {
+      "id": "SEC-10",
+      "severity": "medium",
+      "status": "open",
+      "detail": "sensor and image parser hardening pending; not exposed"
+    },
+    {
+      "id": "SEC-11",
+      "severity": "medium",
+      "status": "open",
+      "detail": "address binding and physical packet observation pending"
+    },
+    {
+      "id": "SEC-12",
+      "severity": "high",
+      "status": "partial",
+      "detail": "refuse echoing terminal passphrase; platform keystore and no-echo UI pending"
+    }
+  ]
+}

@@ -31,3 +31,5 @@ Separate gates: host bridge tests, native ARM64/x86_64 cross-compilation, APK si
 Android preview CI [52119095850](https://github.com/sdev-ch/omid/actions/runs/52119095850): seven jobs passed; APK includes ARM64/x86-64 Rust libraries, signature and alignment checked, Android emulator instrumentation job passed. [PR 10](https://github.com/sdev-ch/omid/pull/10) merged. [Development artifact](https://github.com/sdev-ch/omid/actions/runs/52119095850/artifacts/17980197245) (temporary CI retention). No physical-device result yet.
 
 [Split and portable identity lab CI](https://github.com/sdev-ch/omid/actions/runs/52123676804): seven jobs succeeded, 17 protocol tests on Linux and Windows (including 8 carrier/identity tests), existing Rust/Android/browser gates passed. These modules were not yet wired into the UI at that SHA. No physical sound or camera evidence.
+
+[Manual Split/Cobalt baseline](https://github.com/sdev-ch/omid/actions/runs/52124914764): seven jobs passed; 19 Web protocol tests per OS, Chromium complete signed Split UI, native and Android emulator passed. Debug artifact 17982680861, no physical testing. New DevSecOps cycle requires separate results.

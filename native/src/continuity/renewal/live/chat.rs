@@ -4,6 +4,8 @@
 //! Client-driven bounded polling avoids simultaneous reads/writes on TLS.
 //! It is not a full-duplex transport or an external messaging service.
 use super::*;
+use std::sync::atomic::{AtomicBool,AtomicU64,Ordering};
+use std::net::Shutdown;
 const CHAT_ALPN:&[u8]=b"omid-chat/1";
 const POLL:u8=0;
 const CLOSE:u8=2;
@@ -63,7 +65,17 @@ fn read_response(r:&mut impl Read,q:&Request)->io::Result<Response>{
 #[derive(Default)]
 struct Outbound{messages:Vec<String>,offered:usize,confirmed:usize,closing:bool,closed:bool}
 #[derive(Default)]
-struct Shared{inbound:Mutex<Ledger>,outbound:Mutex<Outbound>}
+struct Shared{inbound:Mutex<Ledger>,outbound:Mutex<Outbound>,cancelled:AtomicBool,next_socket:AtomicU64,sockets:Mutex<Vec<(u64,TcpStream)>>}
+struct SocketGuard<'a>{shared:&'a Shared,id:u64}
+impl Drop for SocketGuard<'_>{fn drop(&mut self){if let Ok(mut sockets)=self.shared.sockets.lock(){sockets.retain(|(id,_)|*id!=self.id);}}}
+impl Shared{
+ fn register(&self,socket:&TcpStream)->io::Result<SocketGuard<'_>>{
+  let mut sockets=self.sockets.lock().map_err(|_|invalid("socket registry lock"))?;
+  if self.cancelled.load(Ordering::Acquire)||sockets.len()>=MAX_PATHS*4{return Err(invalid("chat cancelled or busy"));}
+  let id=self.next_socket.fetch_add(1,Ordering::Relaxed);sockets.push((id,socket.try_clone()?));Ok(SocketGuard{shared:self,id})
+ }
+ fn cancel(&self){self.cancelled.store(true,Ordering::Release);if let Ok(sockets)=self.sockets.lock(){for (_,s) in sockets.iter(){let _=s.shutdown(Shutdown::Both);}}}
+}
 impl Shared{
     fn process(&self,q:&Request)->io::Result<Response>{
         request_valid(q)?;
@@ -71,7 +83,7 @@ impl Shared{
         let mut ledger=self.inbound.lock().map_err(|_|invalid("inbound lock"))?;
         let mut out=self.outbound.lock().map_err(|_|invalid("outbound lock"))?;
         let ack=q.ack as usize;
-        if ledger.session!=Some(q.session)||ledger.finished||ack<out.confirmed||ack>out.offered{
+        if self.cancelled.load(Ordering::Acquire)||ledger.session!=Some(q.session)||ledger.finished||ack<out.confirmed||ack>out.offered{
             return Err(invalid("chat session or reverse acknowledgment"));
         }
         if q.kind==DATA{
@@ -101,9 +113,11 @@ impl ChatControl{
     pub fn queue(&self,body:&str)->Result<usize>{
         if body.is_empty()||body.len()>MAX_MESSAGE{return Err(invalid("chat message size").into());}
         let mut state=self.shared.outbound.lock().map_err(|_|invalid("outbound lock"))?;
-        if state.closing||state.closed||state.messages.len()>=MAX_SESSION_MESSAGES{return Err(invalid("chat queue closed or full").into());}
+        if self.shared.cancelled.load(Ordering::Acquire)||state.closing||state.closed||state.messages.len()>=MAX_SESSION_MESSAGES{return Err(invalid("chat queue closed or full").into());}
         let n=state.messages.len();state.messages.push(body.into());Ok(n)
     }
+    /// Abort the local receive operation, including blocked socket I/O.
+    pub fn cancel(&self){self.shared.cancel();}
     pub fn request_close(&self)->Result<()>{
         self.shared.outbound.lock().map_err(|_|invalid("outbound lock"))?.closing=true;Ok(())
     }
@@ -136,23 +150,34 @@ impl ChatReceiver{
         let until=Instant::now()+lifetime;
         let shared=&self.shared;let bindings=&self.receiver.state;
         thread::scope(|scope|->Result<()>{
-            while Instant::now()<until{
+            while Instant::now()<until&&!shared.cancelled.load(Ordering::Acquire){
                 if shared.inbound.lock().map_err(|_|invalid("inbound lock"))?.finished{break;}
                 let pending={let mut b=bindings.lock().map_err(|_|invalid("bindings lock"))?;std::mem::take(&mut b.pending)};
                 for listener in pending{
                     let config=config.clone();let join=&join;let after_commit=&after_commit;
                     scope.spawn(move||{
                         let Ok(address)=listener.local_addr() else{return;};
-                        let mut attempts=0;
-                        while Instant::now()<until&&attempts<MAX_ATTEMPTS_PER_LISTENER{
-                            if shared.inbound.lock().map(|l|l.finished).unwrap_or(true){break;}
-                            match listener.accept(){
-                                Ok((socket,_))=>{attempts+=1;let _=serve_chat(socket,address,config.clone(),peer,shared,join,bindings,until,timeout,after_commit);}
-                                Err(e) if e.kind()==io::ErrorKind::WouldBlock=>thread::sleep(Duration::from_millis(10)),
-                                Err(e) if e.kind()==io::ErrorKind::Interrupted=>continue,
-                                Err(_)=>break,
+                        // Bounded parallel handshake slots: one stalled connection cannot
+                        // monopolize a listener. Total rate is deliberately bounded.
+                        thread::scope(|workers|{
+                            let mut active:Vec<std::thread::ScopedJoinHandle<'_,()>>=Vec::new();
+                            let mut attempts=0;
+                            while Instant::now()<until&&!shared.cancelled.load(Ordering::Acquire)&&attempts<64{
+                                if shared.inbound.lock().map(|l|l.finished).unwrap_or(true){break;}
+                                let mut i=0;while i<active.len(){if active[i].is_finished(){let _=active.swap_remove(i).join();}else{i+=1;}}
+                                if active.len()>=4{thread::sleep(Duration::from_millis(10));continue;}
+                                match listener.accept(){
+                                    Ok((socket,_))=>{
+                                        attempts+=1;let config=config.clone();
+                                        active.push(workers.spawn(move||{let _=serve_chat(socket,address,config,peer,shared,join,bindings,until,timeout,after_commit);}));
+                                        thread::sleep(Duration::from_millis(25));
+                                    }
+                                    Err(e) if e.kind()==io::ErrorKind::WouldBlock=>thread::sleep(Duration::from_millis(10)),
+                                    Err(e) if e.kind()==io::ErrorKind::Interrupted=>continue,
+                                    Err(_)=>break,
+                                }
                             }
-                        }
+                        });
                     });
                 }
                 thread::sleep(Duration::from_millis(10));
@@ -168,6 +193,7 @@ impl Drop for ChatReceiver{
 }
 fn serve_chat(socket:TcpStream,address:SocketAddr,config:Arc<ServerConfig>,peer:&[u8],shared:&Shared,
     join:&ServerJoin,bindings:&Mutex<Bindings>,until:Instant,timeout:Duration,after_commit:&impl Fn(SocketAddr,&Request)->bool)->Result<()>{
+    let _guard=shared.register(&socket)?;
     socket.set_nonblocking(false)?;socket.set_nodelay(true)?;
     let mut socket=DeadlineSocket{socket,until:until.min(Instant::now()+timeout)};
     let mut conn=ServerConnection::new(config)?;
@@ -280,6 +306,29 @@ fn proof(recover:bool)->Result<ChatProof>{
 #[cfg(test)]
 mod tests{
     use super::*;
+    #[test]
+    fn cancelled_listener_releases_stalled_handshake(){
+        let a=Identity::generate().unwrap();let b=Identity::generate().unwrap();let pin=a.public_certificate().to_vec();
+        let listener=TcpListener::bind("127.0.0.1:0").unwrap();let addr=listener.local_addr().unwrap();
+        let (receiver,control,_)=ChatReceiver::new(vec![listener]).unwrap();
+        let server=thread::spawn(move||receiver.receive(&b,&pin,Duration::from_secs(8),Duration::from_secs(20)).unwrap());
+        let _stall=TcpStream::connect(addr).unwrap();let start=Instant::now();
+        while control.shared.sockets.lock().unwrap().is_empty(){assert!(start.elapsed()<Duration::from_secs(3));thread::sleep(Duration::from_millis(10));}
+        let at=Instant::now();control.cancel();assert!(!server.join().unwrap().finished);assert!(at.elapsed()<Duration::from_secs(2));
+        assert!(control.queue("after cancel").is_err());
+    }
+    #[test]
+    fn stalled_unauthenticated_socket_does_not_block_valid_peer(){
+        let a=Identity::generate().unwrap();let b=Identity::generate().unwrap();let ap=a.public_certificate().to_vec();let bp=b.public_certificate().to_vec();
+        let listener=TcpListener::bind("127.0.0.1:0").unwrap();let addr=listener.local_addr().unwrap();
+        let (receiver,control,_)=ChatReceiver::new(vec![listener]).unwrap();
+        let server=thread::spawn(move||receiver.receive(&b,&ap,Duration::from_secs(8),Duration::from_secs(20)).unwrap());
+        let _stall=TcpStream::connect(addr).unwrap();
+        let start=Instant::now();while control.shared.sockets.lock().unwrap().is_empty(){assert!(start.elapsed()<Duration::from_secs(3));thread::sleep(Duration::from_millis(10));}
+        let mut client=ChatClient::connect(&a,&bp,&[addr],Duration::from_secs(3),HintPolicy::KnownIpOnly).unwrap();
+        assert_eq!(client.step(Some("valid peer"),false).unwrap().outgoing_confirmed,1);
+        assert!(client.step(None,true).unwrap().finished);control.cancel();assert_eq!(server.join().unwrap().received,vec!["valid peer"]);
+    }
     #[test]
     fn two_way_chat_idle_growth_and_failover(){let p=prove_chat().unwrap();assert_eq!((p.sent,p.received,p.learned,p.duplicates),(1,2,1,1));assert!(p.finished);}
     #[test]

@@ -26,7 +26,7 @@ fn password()->Result<Zeroizing<String>>{
  // The preview has no portable no-echo TTY implementation. Do not pretend otherwise.
  // A trusted pipe can supply the first stdin line; interactive entry is visibly echoed.
  use std::io::IsTerminal;
- if io::stdin().is_terminal(){eprintln!("WARNING: passphrase input is visible in this development CLI. Use a private terminal; never a shared or recorded console.");}
+ if io::stdin().is_terminal(){return Err("Interactive passphrase entry disabled until a no-echo provider is integrated. Use a trusted non-logging secret-input pipe.".into());}
  Ok(Zeroizing::new(line("Vault passphrase (12+ bytes): ",1024)?))
 }
 fn trusted_card(path:&str)->Result<Contact>{
