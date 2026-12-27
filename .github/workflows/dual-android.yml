@@ -48,7 +48,12 @@ jobs:
             unzip -p qa-apk/omid-0.1.0-android-debug.apk lib/$abi/libomid_android.so > "$dir/libomid_android.so"
           done
           gradle -p android :app:assembleDebug :app:assembleDebugAndroidTest
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out qa-apk/target.apk qa-apk/omid-0.1.0-android-debug.apk
+          keytool -genkeypair -keystore qa-apk/qa.jks -storepass android -keypass android -alias qa -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Omid QA temporary"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks qa-apk/qa.jks --ks-key-alias qa --ks-pass pass:android --key-pass pass:android --out qa-apk/target.apk qa-apk/omid-0.1.0-android-debug.apk
+          "$signer" sign --ks qa-apk/qa.jks --ks-key-alias qa --ks-pass pass:android --key-pass pass:android --out qa-apk/driver.apk android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          "$signer" verify qa-apk/driver.apk
+          rm qa-apk/qa.jks
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify qa-apk/target.apk
           python3 - <<'PY'
           import zipfile

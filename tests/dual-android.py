@@ -70,7 +70,7 @@ procs=[]
 try:
  for s in (A,B):
   shell(s,"wm size 480x960");shell(s,"wm density 160");shell(s,"settings put system screen_off_timeout 600000");shell(s,"input keyevent 82");shell(s,"svc wifi enable");shell(s,"svc data disable")
-  adb(s,"install","-r","qa-apk/target.apk");adb(s,"install","-r","android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk")
+  adb(s,"install","-r","qa-apk/target.apk");adb(s,"install","-r","qa-apk/driver.apk")
   log=open(D/(s+"-instrumentation.txt"),"wb")
   p=subprocess.Popen(["adb","-s",s,"shell","am","instrument","-w","-e","class","ch.sdev.omid.FieldUiTest","ch.sdev.omid.test/androidx.test.runner.AndroidJUnitRunner"],stdout=log,stderr=subprocess.STDOUT);procs.append((p,log))
  for s in (A,B):
