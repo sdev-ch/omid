@@ -1,0 +1,23 @@
+# Verified engineering evidence
+Baseline 2026-12-27. Historic CI links are evidence of automated tests on runners, not independent certification or permanent log retention. Archive future proof summaries in this file with exact SHA and environment.
+
+| Milestone | Public record | Verified CI |
+|---|---|---|
+| First project commit | [eeb65e4](https://github.com/sdev-ch/omid/commit/eeb65e4b999d68b2164d8710b756cd4e8a97d5c4) | 2026-12-26 22:04:41 UTC |
+| Web initial | [source history](https://github.com/sdev-ch/omid/commits/main/) | [52016198450](https://github.com/sdev-ch/omid/actions/runs/52016198450) |
+| Security | [PR 1](https://github.com/sdev-ch/omid/pull/1) | [52082816637](https://github.com/sdev-ch/omid/actions/runs/52082816637) |
+| Native foundation | [PR 2](https://github.com/sdev-ch/omid/pull/2) | [52086056507](https://github.com/sdev-ch/omid/actions/runs/52086056507) |
+| Vault, contacts, parallel dial | [PR 4](https://github.com/sdev-ch/omid/pull/4) | [52092376771](https://github.com/sdev-ch/omid/actions/runs/52092376771) |
+| Continuity v1 | [PR 5](https://github.com/sdev-ch/omid/pull/5) | [52103518802](https://github.com/sdev-ch/omid/actions/runs/52103518802) |
+| In-band bootstrap hints v2 | [PR 6](https://github.com/sdev-ch/omid/pull/6) | [52107091144](https://github.com/sdev-ch/omid/actions/runs/52107091144) |
+| Live path growth v3 | [PR 7](https://github.com/sdev-ch/omid/pull/7) | [52108828920](https://github.com/sdev-ch/omid/actions/runs/52108828920) |
+| Main v3 after merge | [e5ffbff](https://github.com/sdev-ch/omid/commit/e5ffbffe2e61a83a68a3bd6b4ced36068d335174) | [52108997364](https://github.com/sdev-ch/omid/actions/runs/52108997364) |
+
+## v3 baseline measured outputs
+Windows and Linux: 23 native tests and 9 Web protocol tests each; 64 successful test executions, not 64 distinct tests. Chromium same-host independent profiles, fake media. Native executable proof on both OS: initial=1, learned=1, confirmed=4, failed_paths=1, duplicates=1, unique=4, finished=true. Actual loopback TCP/TLS, not physical handover. v2 first compilation failed due to typed stream references and was corrected before merge. No external HTTP requests observed in controlled browser test; not independent network attestation.
+
+## New recovery proof
+Expected result only until CI completes: initial=1, recovered=1, recovery_attempts=1, confirmed=2, duplicates=1, unique=2, finished=true. A lost receipt after the only socket is closed must not result in a second delivery. Record actual Windows/Linux results and exact merge SHA once confirmed.
+
+## Benchmark discipline
+Separate feature comparisons from measured benchmark results. No measured competitive latency, reliability or real-network success rate yet. Compare same network conditions and policies (including disabling relays) with ICE/WebRTC and relevant P2P stacks. Record denominators, failed cases, network topology, OS, build SHA, test version and metrics. Do not claim market uniqueness based on feature comparison.

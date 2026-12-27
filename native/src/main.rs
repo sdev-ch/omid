@@ -73,7 +73,7 @@ fn persistent(args:&[String])->Result<bool>{
     for _ in 0..MAX_SESSION_MESSAGES{
       let body=line("Message: ",MAX_MESSAGE)?;if body.is_empty(){break;}
       if !sender.send(&body)?{println!("Delivery state: {:?}",sender.report().delivery);return Err("session stopped; do not blindly resend".into());}
-      println!("Confirmed {}; live paths {}; learned {}",sender.report().delivery.confirmed,sender.active_paths(),sender.report().learned_paths);
+      println!("Confirmed {}; live paths {}; learned {}; recovered {}",sender.report().delivery.confirmed,sender.active_paths(),sender.report().learned_paths,sender.report().recovered_paths);
     }
     if !sender.finish()?{return Err("finish receipt unknown".into());}
    }
@@ -146,9 +146,11 @@ fn persistent(args:&[String])->Result<bool>{
 }
 fn run()->Result<()>{
     let args:Vec<_>=std::env::args().skip(1).collect();
+    if args.as_slice()==["--license"]{println!("Ømid / ØMP · AIO · Copyright (c) 2026 SDEV / AIO contributors\nAGPL-3.0-only; legacy MIT rights preserved. No warranty. Corresponding source and license: https://github.com/sdev-ch/omid");return Ok(());}
+    if args.as_slice()==["prove-recovery"]{let proof=omid_native::continuity::renewal::live::prove_same_epoch_recovery()?;println!("Ømid same-epoch local proof: {proof:?}");return Ok(());}
     if args.as_slice()==["prove-live"]{let proof=omid_native::continuity::renewal::live::prove_live_growth()?;println!("Ømid local controlled proof: {proof:?}");return Ok(());}
     if persistent(&args)?{return Ok(());}
-    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | prove-live | listen-live VAULT PEER_CARD BIND... | send-live VAULT PEER_CARD [--allow-new-ip] | listen-renew VAULT PEER_CARD BIND... | send-renew VAULT PEER_CARD [--allow-new-ip] | listen-session VAULT PEER_CARD BIND... | send-session VAULT PEER_CARD | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
+    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | --license | prove-live | prove-recovery | listen-live VAULT PEER_CARD BIND... | send-live VAULT PEER_CARD [--allow-new-ip] | listen-renew VAULT PEER_CARD BIND... | send-renew VAULT PEER_CARD [--allow-new-ip] | listen-session VAULT PEER_CARD BIND... | send-session VAULT PEER_CARD | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
     let identity=Identity::generate()?;
     let listener=if args[0]=="listen"{
       if args.len()!=2{return Err("listen requires one numeric address".into());}

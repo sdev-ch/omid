@@ -33,7 +33,7 @@ For a first smoke test, use two separate browser profiles on the same machine or
 
     node --test tests/protocol.test.mjs
 
-Node.js 22+ recommended for protocol tests. The application has no package-install step. The planned native core (Rust), shared UI evaluation, direct IPv4/IPv6 alternatives, multi-path continuity, persistent encrypted conversations, QR pairing, file transfers and native packaging are not implemented in this preview. EN/FR/AR are initial UI catalogs; Arabic needs native review.
+Node.js 22+ recommended for protocol tests. The application has no package-install step. The native Rust preview implements mutually authenticated TCP/TLS, local encrypted identity, explicit IPv4/IPv6 contacts, bounded parallel paths, continuity and live path growth. Native GUI, duplex conversations, persistent encrypted conversations, QR pairing, files and packaging remain pending. EN/FR/AR are initial UI catalogs; Arabic needs native review.
 
 Read [architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), [security](SECURITY.md) and [roadmap](docs/ROADMAP.md). See [LICENSE](LICENSE).
 
@@ -41,4 +41,12 @@ The name is Ømid; technical ASCII paths use omid. Canonical project: https://gi
 
 ## Native direct transport preview
 
-A separate Rust TCP/TLS 1.3 vertical slice is described in [native/README.md](native/README.md). It exercises explicitly supplied, authenticated endpoints and pre-send fallback. It is not yet a replacement for the Web client, and does not provide active multipath or native calls. The CI matrix validates native builds separately.
+A separate Rust TCP/TLS 1.3 vertical slice is described in [native/README.md](native/README.md). It exercises explicitly supplied authenticated endpoints, active text-path failover, in-band path growth and bounded same-epoch recovery. It is not yet a replacement for the Web client and does not provide native calls. The CI matrix validates native builds separately.
+
+## Project origin and permanent engineering record
+
+**ØMP — Ømid Protocol**, initiated by the SDEV/AIO project in December 2026. Original project repository: https://github.com/sdev-ch/omid. AIO · Human engineering · AI augmented · Open source.
+
+Start with [documentation index](docs/INDEX.md), [project record](docs/PROJECT-RECORD.md), [protocol family](docs/PROTOCOLS.md), [reproducible evidence](docs/EVIDENCE.md), [product completion plan](docs/PRODUCT-GATES.md), [French overview](docs/FR.md) and [origin and attribution](ORIGIN.md). These documents allow work to resume without any chat history. Worldwide novelty is not established.
+
+This new combined distribution is offered under GNU AGPL v3 only, subject to third-party licenses and preservation of prior MIT grants. See [licensing policy](LICENSING.md), [LICENSE](LICENSE), [legacy MIT notice](LICENSES/MIT-legacy.txt) and [brand policy](TRADEMARKS.md).
