@@ -48,6 +48,36 @@ fn persistent(args:&[String])->Result<bool>{
    Contact::new(id.public_certificate(),&paths)?.save_new(Path::new(&args[2]))?;
    println!("Public contact card saved. Share privately. Certificate SHA-256: {}",id.fingerprint());
   }
+  "listen-live"|"send-live"=>{
+   use omid_native::continuity::{MAX_SESSION_MESSAGES,renewal::{HintPolicy,live::{LiveReceiver,LiveSender}}};
+   if (command=="listen-live"&&(args.len()<4||args.len()-3>omid_native::MAX_PATHS))||
+      (command=="send-live"&&!(args.len()==3||args.len()==4&&args[3]=="--allow-new-ip")){
+      return Err("listen-live VAULT PEER_CARD BIND... | send-live VAULT PEER_CARD [--allow-new-ip]".into());
+   }
+   let pass=password()?;let id=vault::load(Path::new(&args[1]),pass.as_bytes())?;drop(pass);
+   let peer=trusted_card(&args[2])?;let timeout=Duration::from_secs(3);
+   if command=="listen-live"{
+    let mut listeners=Vec::new();for a in &args[3..]{listeners.push(TcpListener::bind(a.parse::<SocketAddr>()?)?);}
+    let (receiver,_control)=LiveReceiver::new(listeners)?;
+    println!("Direct live session, 120-second receive window. Explicit listeners may be advertised.");
+    let report=receiver.receive(&id,peer.certificate(),timeout,Duration::from_secs(120))?;
+    for (n,body) in report.messages.iter().enumerate(){println!("Accepted {}: {body:?}",n+1);}
+    println!("Received {}; duplicate frames suppressed {}; finish received {}",report.messages.len(),report.duplicates,report.finished);
+    if !report.finished{return Err("session incomplete".into());}
+   }else{
+    let policy=if args.len()==4{
+     println!("Opt-in: bounded attempts to new numeric IPs advertised by this pinned peer.");HintPolicy::PeerAdvertised
+    }else{HintPolicy::KnownIpOnly};
+    let mut sender=LiveSender::connect(&id,peer.certificate(),peer.addresses(),timeout,policy)?;
+    println!("Connected. Enter text to send immediately, blank line to finish.");
+    for _ in 0..MAX_SESSION_MESSAGES{
+      let body=line("Message: ",MAX_MESSAGE)?;if body.is_empty(){break;}
+      if !sender.send(&body)?{println!("Delivery state: {:?}",sender.report().delivery);return Err("session stopped; do not blindly resend".into());}
+      println!("Confirmed {}; live paths {}; learned {}",sender.report().delivery.confirmed,sender.active_paths(),sender.report().learned_paths);
+    }
+    if !sender.finish()?{return Err("finish receipt unknown".into());}
+   }
+  }
   "listen-renew"|"send-renew"=>{
    use omid_native::continuity::{MAX_SESSION_MESSAGES,renewal::{receive_renewable,send_renewable,HintPolicy}};
    if (command=="listen-renew"&&(args.len()<4||args.len()-3>omid_native::MAX_PATHS))||
@@ -116,8 +146,9 @@ fn persistent(args:&[String])->Result<bool>{
 }
 fn run()->Result<()>{
     let args:Vec<_>=std::env::args().skip(1).collect();
+    if args.as_slice()==["prove-live"]{let proof=omid_native::continuity::renewal::live::prove_live_growth()?;println!("Ømid local controlled proof: {proof:?}");return Ok(());}
     if persistent(&args)?{return Ok(());}
-    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | listen-renew VAULT PEER_CARD BIND... | send-renew VAULT PEER_CARD [--allow-new-ip] | listen-session VAULT PEER_CARD BIND... | send-session VAULT PEER_CARD | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
+    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | prove-live | listen-live VAULT PEER_CARD BIND... | send-live VAULT PEER_CARD [--allow-new-ip] | listen-renew VAULT PEER_CARD BIND... | send-renew VAULT PEER_CARD [--allow-new-ip] | listen-session VAULT PEER_CARD BIND... | send-session VAULT PEER_CARD | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
     let identity=Identity::generate()?;
     let listener=if args[0]=="listen"{
       if args.len()!=2{return Err("listen requires one numeric address".into());}

@@ -123,26 +123,29 @@ fn connect_paths(identity:&Identity,peer:&[u8],addresses:&[SocketAddr],timeout:D
     paths.sort_by_key(|p|p.score);Ok(paths)
 }
 fn deliver(paths:&mut Vec<Path>,frame:&Frame,timeout:Duration,report:&mut SendReport)->bool{
+    deliver_with(paths,timeout,report,|stream,budget|transact(stream,frame,budget)).is_some()
+}
+fn deliver_with<T>(paths:&mut Vec<Path>,timeout:Duration,report:&mut SendReport,mut action:impl FnMut(&mut ClientStream,Duration)->io::Result<T>)->Option<T>{
     // A single deadline for this frame across every fallback, not N full timeouts.
     let deadline=Instant::now()+timeout;
     while !paths.is_empty(){
         paths.sort_by_key(|p|p.score);
         let left=deadline.saturating_duration_since(Instant::now());
-        if left.is_zero(){return false;}
+        if left.is_zero(){return None;}
         // Reserve time for standby paths, while permitting the last path to use
         // all remaining budget. The score is local measured transaction latency.
         let budget=left/(paths.len() as u32);
-        if budget.is_zero(){return false;}
+        if budget.is_zero(){return None;}
         let start=Instant::now();let address=paths[0].address;
-        if transact(&mut paths[0].stream,frame,budget).is_ok(){
+        if let Ok(value)=action(&mut paths[0].stream,budget){
             let elapsed=start.elapsed();
             paths[0].score=paths[0].score.mul_f64(0.7)+elapsed.mul_f64(0.3);
             if !report.used_paths.contains(&address){report.used_paths.push(address);}
-            return true;
+            return Some(value);
         }
         paths.remove(0);report.failed_paths+=1;
     }
-    false
+    None
 }
 /// Ordered, one-direction text batch with multiple concurrently retained TLS
 /// connections. Retransmission is safe only while the receiver's shared ledger
