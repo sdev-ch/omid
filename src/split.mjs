@@ -34,31 +34,32 @@ export async function createSplitReceiver(now=Date.now()){
  return Object.freeze({challenge:token,expires:now+TTL,close,
  async receive(visual,audio,at=Date.now()){
   if(used||busy||!priv)throw Error('receiver unavailable');
-  busy=true;
+  busy=true;const started=performance.now();let a;
   try{
    challenge(token,at);
    if(!(visual instanceof Uint8Array)||visual.length<HEADER+16||visual.length>MAX||!(audio instanceof Uint8Array)||audio.length!==56)throw Error('carrier bounds');
-   const v=visual.slice(),a=audio.slice(),h=v.subarray(0,HEADER);
+   const v=visual.slice();a=audio.slice();const h=v.subarray(0,HEADER);
    if(!equal(h.subarray(0,8),magic)||!equal(a.subarray(0,8),audioMagic)||!equal(h.subarray(8,24),c.subarray(8,24))||!equal(a.subarray(8,24),c.subarray(8,24)))throw Error('carrier mismatch');
    const secret=a.subarray(24);
    let plain;
    try{
     const key=await derive(priv,h.subarray(24,89),c,h,secret);
     plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:h.subarray(89,101),additionalData:join(c,h),tagLength:128},key,v.subarray(HEADER)));
-    const code=await unpack(plain);await open(code,at);
+    const code=await unpack(plain);const finishedAt=at+Math.ceil(performance.now()-started);challenge(token,finishedAt);await open(code,finishedAt);
     if(used)throw Error('cancelled');close();return code;
    }finally{secret.fill(0);plain?.fill(0);}
   }catch(e){if(++failures>=4||at>=now+TTL)close();throw e;}
-  finally{busy=false;}
+  finally{a?.fill(0);busy=false;}
  }});
 }
 export async function splitInvitation(token,code,now=Date.now()){
- const c=challenge(token,now);await open(code,now);
+ const started=performance.now(),c=challenge(token,now);await open(code,now);
  const p=await pack(code),k=await keys(),h=new Uint8Array(HEADER),secret=random(32);
  h.set(magic);h.set(c.subarray(8,24),8);h.set(await raw(k.publicKey),24);h.set(random(12),89);
  try{
  const key=await derive(k.privateKey,c.subarray(24),c,h,secret);
  const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:h.subarray(89,101),additionalData:join(c,h),tagLength:128},key,p));
+ const finishedAt=now+Math.ceil(performance.now()-started);challenge(token,finishedAt);await open(code,finishedAt);
  return {visual:join(h,ciphertext),audio:join(audioMagic,c.subarray(8,24),secret)};
  }finally{secret.fill(0);p.fill(0);}
 }

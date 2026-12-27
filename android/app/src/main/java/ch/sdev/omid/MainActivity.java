@@ -18,7 +18,7 @@ public final class MainActivity extends Activity {
     private static final String HOST="appassets.androidplatform.net";
     private static final String HOME="https://"+HOST+"/index.html";
     private static final String SOURCE="https://github.com/sdev-ch/omid";
-    private static final Set<String> ASSETS=Collections.unmodifiableSet(new HashSet<>(Arrays.asList("index.html","style.css","icon.svg","src/app.mjs","src/protocol.mjs","src/identity.mjs","src/locales.mjs","LICENSE","NOTICE","LICENSES/MIT-legacy.txt")));
+    private static final Set<String> ASSETS=Collections.unmodifiableSet(new HashSet<>(Arrays.asList("index.html","style.css","icon.svg","src/app.mjs","src/protocol.mjs","src/identity.mjs","src/locales.mjs","src/capsule.mjs","src/split.mjs","src/signed-challenge.mjs","src/pair-test.mjs","src/portable-identity.mjs","assets/aio.svg","LICENSE","NOTICE","LICENSES/MIT-legacy.txt")));
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private WebView web;
     private ScrollView nativePane;

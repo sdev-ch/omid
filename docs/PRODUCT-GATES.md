@@ -17,3 +17,5 @@ Goal: an everyday, accessible Zero Middleman product, not endless protocol exper
 Next engineering priority after recovery: bidirectional usable session and physical-device test harness, then platform adapters and UI. No extra protocol version unless needed to change wire semantics. Use external standards; no external application middleman. Protect branch main (issue 3). No claim of release-ready or world-first before evidence.
 
 Android and Web now take precedence over Windows GUI for physical testing. Android preview: bundled WebRTC and Rust JNI, dual-mode test harness, debug APK and corresponding source in CI. Physical tests remain pending; no Play Store readiness claim. See ANDROID-WEB-FIELD.md.
+
+Release security gate: all high findings from SECURITY-REVIEW-2026-12-27.md resolved and regression-tested on the release SHA, independent review, dependency and build provenance verification, physical-device privacy/sensor tests. No public production release on green CI alone.

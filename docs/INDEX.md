@@ -19,3 +19,5 @@ This repository, not a private conversation, is the engineering source of truth.
 - [UX 2027 direction and design proposal](UX-2027.md)
 
 - [ØMP Split and portable identity laboratory](SPLIT-AND-IDENTITY.md)
+
+- [Security review and release gates](SECURITY-REVIEW-2026-12-27.md)
