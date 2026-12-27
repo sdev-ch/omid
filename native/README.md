@@ -1,6 +1,6 @@
 # Native direct transport — 0.1.0 development preview
 
-This is a real Rust TCP/TLS vertical slice, not a finished messenger. Each execution creates an ephemeral identity. Peers exchange the full public certificate through an independently authenticated channel and explicitly provide numeric addresses. TLS 1.3 uses rustls and mutual certificate authentication, exact DER pin checks and ALPN. No public CA store, DNS lookup, external service, signaling or relay. The native framing is OMN1 and is not yet interoperable with browser ØMP/1.
+This is a real Rust TCP/TLS vertical slice, not a finished messenger. Legacy listen/send commands generate an ephemeral identity. Persistent commands use an encrypted local vault. Peers exchange the full public certificate through an independently authenticated channel and explicitly provide numeric addresses. TLS 1.3 uses rustls and mutual certificate authentication, exact DER pin checks and ALPN. No public CA store, DNS lookup, external service, signaling or relay. The native framing is OMN1 and is not yet interoperable with browser ØMP/1.
 
 ## Build and test
 
@@ -10,8 +10,21 @@ This is a real Rust TCP/TLS vertical slice, not a finished messenger. Each execu
 
 Run the two commands in separate terminals; copy each printed public certificate to the other terminal only after independently authenticating it. Send one UTF-8 message and receive a receipt. For a reachable LAN peer use its explicitly supplied numeric IP and a permitted listening address. Do not expose the preview to untrusted internet traffic.
 
-The sender can receive up to eight candidate addresses, tries them sequentially, and selects the first successfully authenticated path. It never retries after starting the application message, since a lost acknowledgment leaves delivery ambiguous. A receipt is an in-memory acknowledgment, not durable storage or human reading.
+The sender can receive up to eight candidate addresses, races them concurrently under a shared establishment deadline and selects the first successfully authenticated path. Losing attempts may authenticate but receive no application message. It never retries after starting the application message, since a lost acknowledgment leaves delivery ambiguous. A receipt is an in-memory acknowledgment, not durable storage or human reading.
 
-Tests exercise TCP/TLS on loopback, failed first endpoint, wrong server and client certificate, bounded frames and candidates. IPv6 parsing is tested, not real IPv6 connectivity. No active multipath, path migration, persistent identity, background receive, UI integration, file transfer, calls or Android packaging. Socket IO timeout is per operation; the accept call waits for a connection. No hostile-network resilience or independent security audit is claimed. The protocol does not solve unknown peer addresses or restrictive NATs. No custom cryptography.
+Tests exercise TCP/TLS on loopback, failed first endpoint, wrong server and client certificate, bounded frames and candidates. IPv6 loopback is exercised when available. No active multipath, path migration, background receive, UI integration, file transfer, calls or Android packaging. An absolute deadline bounds handshake and message operations; the accept call still waits for a connection. No hostile-network resilience or independent security audit is claimed. The protocol does not solve unknown peer addresses or restrictive NATs. No custom cryptography.
 
 CI pins Rust 1.101.0 and the resolved Cargo.lock; install with `rustup toolchain install 1.101.0 --profile minimal`. This ensures a locked dependency resolution, not a claim of bit-identical builds. The ring provider currently emits a post-quantum-support deprecation warning; this preview uses classical TLS 1.3, not post-quantum cryptography. Review dependencies and cryptographic provider before production.
+
+## Persistent identity and contacts (development preview)
+
+    cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- identity-create alice.omid
+    cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- card-export alice.omid alice.omid-contact 127.0.0.1:9041
+    cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- identity-show alice.omid
+
+Create a separate vault/card for Bob. Exchange public cards privately, and independently compare the full SHA-256 certificate fingerprints. Then run the following in separate terminals (Bob's card must contain the address on which Bob listens):
+
+    cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- listen-with bob.omid alice.omid-contact 127.0.0.1:9042
+    cargo +1.101.0 run --locked --manifest-path native/Cargo.toml -- send-with alice.omid bob.omid-contact
+
+The encrypted vault uses AES-256-GCM, PBKDF2-HMAC-SHA256 (600,000 iterations), random salt and nonce, bounded parsing and exclusive file creation. Use a strong unique passphrase. There is no password recovery. **The preview CLI visibly echoes interactive passphrase input**; do not use a shared/recorded terminal. No OS keychain integration or memory-erasure guarantee. Unix vault creation requests mode 0600; Windows permissions depend on the containing directory. Contact cards are plaintext public certificates and explicit numeric addresses, not signed address claims. They must be shared privately; never publish real user cards or vaults. Each persistent send/listen requires independently verified fingerprint entry. No automatic address update or directory.

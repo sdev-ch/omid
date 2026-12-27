@@ -7,3 +7,6 @@ description = "Direct authenticated transport foundation for Ømid"
 [dependencies]
 rustls = { version = "0.23.37", default-features = false, features = ["std", "ring"] }
 rcgen = "0.13.2"
+
+ring = "=0.17.14"
+zeroize = "=1.9.2"

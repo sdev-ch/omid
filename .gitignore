@@ -4,3 +4,7 @@ playwright-report/
 target/
 .DS_Store
 .env
+
+# Local identity material and private contact metadata
+*.omid
+*.omid-contact

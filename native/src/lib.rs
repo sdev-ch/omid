@@ -1,4 +1,6 @@
 #![forbid(unsafe_code)]
+pub mod vault;
+pub mod contact;
 // Native transport preview. No DNS, discovery, signaling, proxy or relay.
 use rustls::{
     pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, ServerName},
@@ -9,8 +11,9 @@ use std::{
     collections::HashSet,
     io::{self, Read, Write},
     net::{SocketAddr, TcpListener, TcpStream},
-    sync::Arc,
-    time::Duration,
+    sync::{Arc,mpsc},
+    thread,
+    time::{Duration,Instant},
 };
 
 pub const MAX_MESSAGE: usize = 16 * 1024;
@@ -30,7 +33,7 @@ pub struct Identity {
     private_key: PrivateKeyDer<'static>,
 }
 impl Identity {
-    /// Ephemeral for this preview. Private key never leaves this object.
+    /// Generate a fresh identity; use the vault module for encrypted persistence.
     pub fn generate() -> Result<Self> {
         let rcgen::CertifiedKey { cert, key_pair } =
             rcgen::generate_simple_self_signed(vec![NAME.to_owned()])?;
@@ -39,6 +42,7 @@ impl Identity {
             private_key: PrivatePkcs8KeyDer::from(key_pair.serialize_der()).into(),
         })
     }
+    pub fn fingerprint(&self) -> String { contact::fingerprint(self.public_certificate()) }
     pub fn public_certificate(&self) -> &[u8] {
         self.certificate.as_ref()
     }
@@ -82,12 +86,6 @@ fn verify_peer(certs: Option<&[CertificateDer<'_>]>, alpn: Option<&[u8]>, pin: &
     }
     Ok(())
 }
-fn socket_options(stream: &TcpStream, timeout: Duration) -> io::Result<()> {
-    stream.set_read_timeout(Some(timeout))?;
-    stream.set_write_timeout(Some(timeout))?;
-    stream.set_nodelay(true)
-}
-
 pub fn candidates(addresses: &[SocketAddr]) -> Result<Vec<SocketAddr>> {
     if addresses.is_empty() || addresses.len() > MAX_PATHS {
         return Err(invalid("supply one to eight numeric peer addresses").into());
@@ -103,34 +101,70 @@ pub fn candidates(addresses: &[SocketAddr]) -> Result<Vec<SocketAddr>> {
     Ok(output)
 }
 
-/// Retry alternative addresses only before application data has been transmitted.
-/// A lost receipt is ambiguous and must not cause an automatic duplicate send.
+// Each socket operation uses the remaining absolute budget, including TLS handshake reads.
+struct DeadlineSocket { socket: TcpStream, until: Instant }
+impl DeadlineSocket {
+    fn remaining(&self) -> io::Result<Duration> {
+        let left=self.until.saturating_duration_since(Instant::now());
+        if left.is_zero(){Err(io::Error::new(io::ErrorKind::TimedOut,"direct path deadline"))}else{Ok(left)}
+    }
+}
+impl Read for DeadlineSocket {
+    fn read(&mut self, out:&mut [u8])->io::Result<usize>{
+        self.socket.set_read_timeout(Some(self.remaining()?))?;
+        self.socket.read(out)
+    }
+}
+impl Write for DeadlineSocket {
+    fn write(&mut self, data:&[u8])->io::Result<usize>{
+        self.socket.set_write_timeout(Some(self.remaining()?))?;
+        self.socket.write(data)
+    }
+    fn flush(&mut self)->io::Result<()> {self.remaining()?;self.socket.flush()}
+}
+fn dial(config:Arc<ClientConfig>,peer:&[u8],address:SocketAddr,until:Instant)
+    ->Result<StreamOwned<ClientConnection,DeadlineSocket>> {
+    let remaining=until.saturating_duration_since(Instant::now());
+    if remaining.is_zero(){return Err(invalid("path deadline").into());}
+    let socket=TcpStream::connect_timeout(&address,remaining)?;
+    socket.set_nodelay(true)?;
+    let mut socket=DeadlineSocket{socket,until};
+    let mut conn=ClientConnection::new(config,ServerName::try_from(NAME)?.to_owned())?;
+    while conn.is_handshaking(){conn.complete_io(&mut socket)?;}
+    verify_peer(conn.peer_certificates(),conn.alpn_protocol(),peer)?;
+    Ok(StreamOwned::new(conn,socket))
+}
+
+/// Race at most eight numeric endpoints under one establishment deadline.
+/// Only the first authenticated stream receives application data. Losing streams
+/// are dropped; in-flight handshakes finish within their deadline. No retry after
+/// sending starts, because a lost receipt makes delivery ambiguous.
 pub fn send(
     identity: &Identity, peer: &[u8], addresses: &[SocketAddr], body: &str, timeout: Duration,
 ) -> Result<SocketAddr> {
     if body.is_empty() || body.len() > MAX_MESSAGE || timeout.is_zero() || timeout > Duration::from_secs(10) {
         return Err(invalid("invalid message or timeout").into());
     }
-    let paths = candidates(addresses)?;
-    let config = client_config(identity, peer)?;
+    let paths=candidates(addresses)?;
+    let config=client_config(identity,peer)?;
+    let pin=Arc::new(peer.to_vec());
+    let until=Instant::now()+timeout;
+    let (tx,rx)=mpsc::channel();
     for address in paths {
-        let attempt = (|| -> Result<StreamOwned<ClientConnection, TcpStream>> {
-            let mut socket = TcpStream::connect_timeout(&address, timeout)?;
-            socket_options(&socket, timeout)?;
-            let mut conn = ClientConnection::new(config.clone(), ServerName::try_from(NAME)?.to_owned())?;
-            while conn.is_handshaking() { conn.complete_io(&mut socket)?; }
-            verify_peer(conn.peer_certificates(), conn.alpn_protocol(), peer)?;
-            Ok(StreamOwned::new(conn, socket))
-        })();
-        if let Ok(mut stream) = attempt {
-            write_message(&mut stream, body)?;
-            let mut receipt = [0; 4];
-            stream.read_exact(&mut receipt)?;
-            if &receipt != ACK { return Err(invalid("invalid receipt").into()); }
-            return Ok(address);
-        }
+        let tx=tx.clone();let config=config.clone();let pin=pin.clone();
+        thread::Builder::new().name("omid-path".into()).spawn(move||{
+            if let Ok(stream)=dial(config,&pin,address,until){let _=tx.send((address,stream));}
+        })?;
     }
-    Err(io::Error::new(io::ErrorKind::NotConnected, "no authenticated direct path").into())
+    drop(tx);
+    let (address,mut stream)=rx.recv_timeout(until.saturating_duration_since(Instant::now()))
+        .map_err(|_|io::Error::new(io::ErrorKind::NotConnected,"no authenticated direct path"))?;
+    drop(rx);
+    stream.sock.until=Instant::now()+timeout;
+    write_message(&mut stream,body)?;
+    let mut receipt=[0;4];stream.read_exact(&mut receipt)?;
+    if &receipt!=ACK{return Err(invalid("invalid receipt").into());}
+    Ok(address)
 }
 
 /// One accepted socket, one message. Caller supplies the explicitly trusted peer cert.
@@ -142,8 +176,9 @@ pub fn receive_one(
         return Err(invalid("invalid timeout").into());
     }
     let config = server_config(identity, peer)?;
-    let (mut socket, _) = listener.accept()?;
-    socket_options(&socket, timeout)?;
+    let (socket, _) = listener.accept()?;
+    socket.set_nodelay(true)?;
+    let mut socket=DeadlineSocket{socket,until:Instant::now()+timeout};
     let mut conn = ServerConnection::new(config)?;
     while conn.is_handshaking() { conn.complete_io(&mut socket)?; }
     verify_peer(conn.peer_certificates(), conn.alpn_protocol(), peer)?;
@@ -193,6 +228,28 @@ mod tests {
         let server = thread::spawn(move || receive_one(&listener,&bob,&alice_pin,TIMEOUT));
         assert_eq!(send(&alice,&bob_pin,&[bad,good],"Ømid direct",TIMEOUT).unwrap(),good);
         assert_eq!(server.join().unwrap().unwrap(),"Ømid direct");
+    }
+    #[test]
+    fn stalled_first_path_does_not_block_authenticated_second_path() {
+        let alice=Identity::generate().unwrap();let bob=Identity::generate().unwrap();
+        let alice_pin=alice.public_certificate().to_vec();let bob_pin=bob.public_certificate().to_vec();
+        let stalled=TcpListener::bind("127.0.0.1:0").unwrap();
+        let bad=stalled.local_addr().unwrap();
+        let listener=TcpListener::bind("127.0.0.1:0").unwrap();let good=listener.local_addr().unwrap();
+        let server=thread::spawn(move||receive_one(&listener,&bob,&alice_pin,TIMEOUT));
+        let start=Instant::now();
+        assert_eq!(send(&alice,&bob_pin,&[bad,good],"race",TIMEOUT).unwrap(),good);
+        assert!(start.elapsed()<Duration::from_millis(2500),"stalled path delayed good path");
+        assert_eq!(server.join().unwrap().unwrap(),"race");drop(stalled);
+    }
+    #[test]
+    fn ipv6_loopback_authenticated_if_available() {
+        let listener=match TcpListener::bind("[::1]:0"){Ok(x)=>x,Err(e) if e.kind()==io::ErrorKind::AddrNotAvailable||e.kind()==io::ErrorKind::Unsupported=>{eprintln!("IPv6 unavailable: {e}");return;},Err(e)=>panic!("{e}")};
+        let alice=Identity::generate().unwrap();let bob=Identity::generate().unwrap();
+        let alice_pin=alice.public_certificate().to_vec();let bob_pin=bob.public_certificate().to_vec();let addr=listener.local_addr().unwrap();
+        let server=thread::spawn(move||receive_one(&listener,&bob,&alice_pin,TIMEOUT));
+        assert_eq!(send(&alice,&bob_pin,&[addr],"ipv6",TIMEOUT).unwrap(),addr);
+        assert_eq!(server.join().unwrap().unwrap(),"ipv6");
     }
     #[test]
     fn wrong_server_certificate_rejected() {
