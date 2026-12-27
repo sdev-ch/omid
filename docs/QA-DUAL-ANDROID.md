@@ -1,0 +1,1 @@
+QA-only branch: exact published APK payload from 6aaa2fb, test-only re-signing to permit Android instrumentation. Separate AVDs, distinct app storage, actual UI, screenshots via adb. Automation moves invitation bytes and compares test identities. No relay. No production or physical-device claim.

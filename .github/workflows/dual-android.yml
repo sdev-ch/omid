@@ -1,0 +1,91 @@
+name: Two Android devices — actual UI evidence
+on:
+  push:
+    branches: [qa/dual-android-6aaa2fb]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dual-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools'
+      - name: Retrieve and verify exact published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p qa-apk
+          gh release download v0.1.0-field-6aaa2fb --repo sdev-ch/omid --pattern omid-0.1.0-android-debug.apk --dir qa-apk
+          cd qa-apk
+          echo '0df5c603a1537a4334190fefb45321cd45bfd38b184d87b0f14020a1e37fc771  omid-0.1.0-android-debug.apk' | sha256sum -c -
+      - name: Install Android tools and emulator
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -version
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build test instrumentation and re-sign test copy only
+        run: |
+          for abi in arm64-v8a x86_64; do
+            dir=android/app/build/generated/omidJni/$abi
+            mkdir -p "$dir"
+            unzip -p qa-apk/omid-0.1.0-android-debug.apk lib/$abi/libomid_android.so > "$dir/libomid_android.so"
+          done
+          gradle -p android :app:assembleDebug :app:assembleDebugAndroidTest
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out qa-apk/target.apk qa-apk/omid-0.1.0-android-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify qa-apk/target.apk
+          python3 - <<'PY'
+          import zipfile
+          a=zipfile.ZipFile("qa-apk/omid-0.1.0-android-debug.apk")
+          b=zipfile.ZipFile("qa-apk/target.apk")
+          files=lambda z:{n for n in z.namelist() if not n.startswith("META-INF/")}
+          assert files(a)==files(b)
+          assert all(a.read(n)==b.read(n) for n in files(a))
+          print("PASS published APK payload unchanged; only test signing changed")
+          PY
+      - name: Start two independent Android virtual devices
+        run: |
+          mkdir -p dual-android-evidence
+          "$ANDROID_HOME/emulator/emulator" -version > dual-android-evidence/emulator-version.txt 2>&1
+          for avd in omid_a omid_b; do
+            echo no | avdmanager create avd -n "$avd" -k "system-images;android-35;google_apis;x86_64" --force
+          done
+          for pair in "omid_a 5554" "omid_b 5556"; do
+            read -r avd port <<< "$pair"
+            nohup "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port "$port" -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-audio -memory 1536 -cores 2 > "dual-android-evidence/$avd-boot.txt" 2>&1 &
+          done
+          for serial in emulator-5554 emulator-5556; do
+            timeout 240 adb -s "$serial" wait-for-device
+            for i in $(seq 1 120); do
+              if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+              sleep 2
+            done
+            test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+            adb -s "$serial" shell settings put global window_animation_scale 0
+            adb -s "$serial" shell settings put global transition_animation_scale 0
+            adb -s "$serial" shell settings put global animator_duration_scale 0
+          done
+      - name: Execute actual UI journey and capture screenshots
+        run: python3 tests/dual-android.py
+      - name: Collect screenshots and result even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: omid-two-android-evidence
+          path: dual-android-evidence/
+          if-no-files-found: warn
+          retention-days: 14
