@@ -26,7 +26,7 @@ fn password()->Result<Zeroizing<String>>{
  // The preview has no portable no-echo TTY implementation. Do not pretend otherwise.
  // A trusted pipe can supply the first stdin line; interactive entry is visibly echoed.
  use std::io::IsTerminal;
- if io::stdin().is_terminal(){eprintln!("WARNING: passphrase input is visible in this development CLI. Use a private terminal; never a shared or recorded console.");}
+ if io::stdin().is_terminal(){return Err("Interactive passphrase entry disabled until a no-echo provider is integrated. Use a trusted non-logging secret-input pipe.".into());}
  Ok(Zeroizing::new(line("Vault passphrase (12+ bytes): ",1024)?))
 }
 fn trusted_card(path:&str)->Result<Contact>{
@@ -49,7 +49,7 @@ fn persistent(args:&[String])->Result<bool>{
    if args.len()<4{return Err("card-export VAULT CARD IP:PORT [IP:PORT ...]".into());}
    let pass=password()?;let id=vault::load(Path::new(&args[1]),pass.as_bytes())?;
    let paths=args[3..].iter().map(|a|a.parse::<SocketAddr>()).collect::<std::result::Result<Vec<_>,_>>()?;
-   Contact::new(id.public_certificate(),&paths)?.save_new(Path::new(&args[2]))?;
+   Contact::signed(&id,&paths)?.save_new(Path::new(&args[2]))?;
    println!("Public contact card saved. Share privately. Certificate SHA-256: {}",id.fingerprint());
   }
   "chat-listen"|"chat-connect"=>{

@@ -22,3 +22,13 @@ JDK 17, Gradle 8.9, Android SDK platform/build-tools 35, NDK 28.2.13676358, Rust
 
 ## Evidence matrix
 Android emulator: JNI local proof only. ARM64 APK build: cross-compilation only until real execution. Android↔Android and Android↔Web physical results: pending. Test isolated Wi-Fi, separate reachable networks, then Wi-Fi/mobile transitions; failure with restrictive NAT expected, no universal reachability. Browser WebRTC does not yet use native v3 multipath. Physical test metadata: build SHA, device model (optional), Android/WebView version, network class (not IP), mode, direction, confirmed receipts, failure stage. Do not count simulated proofs as physical tests.
+
+## Split manual laboratory (new CI required)
+Web and the bundled Android WebView expose the same laboratory under Connect. On B create a signed challenge. A creates a normal text invitation, pastes B's challenge, inspects it and enters B's independently verified fingerprint. A protects the invitation and privately transfers both text fragments to B; B recovers into its received invitation field, then verifies A and confirms as usual. Transfer reply using existing pairing. This tests cryptographic composition, not optical/audio hardware. Use two foreground devices; backgrounding clears lab material. New palette and official AIO SVG are bundled. No production use or sensor-ready claim.
+
+Security revision: regenerate both Rust contact cards after upgrading; version 1 cards are refused. Signed version 2 cards expire after 24 hours. Signature protects address integrity, not physical ownership. Compare full fingerprint independently before testing. APK requires all automated gates; still debug, not a production release.
+
+## Simple pairing guide
+See [French quick start](QUICKSTART-FR.md). The same guide is visible in the WebRTC client in all three languages. Do not create an invitation on both devices. Only A creates, B verifies and replies, A verifies the reply. The Split laboratory is optional. Sensor pairing remains unavailable.
+
+The initial ee2c62a validated APK is distributed permanently at https://github.com/sdev-ch/omid/releases/tag/v0.1.0-field-ee2c62a ; publication run https://github.com/sdev-ch/omid/actions/runs/52132011639 verified exact CI source and SHA256. This is the older preview; new blue UX requires new validated build. Native pane follows language/theme selected in WebRTC on entry.

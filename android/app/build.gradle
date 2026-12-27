@@ -18,7 +18,7 @@ android {
     }
 }
 def copyWeb = tasks.register('copyOmidWeb', Sync) {
-    from(rootProject.projectDir.parentFile) { include 'index.html', 'style.css', 'icon.svg', 'src/*.mjs', 'LICENSE', 'NOTICE', 'LICENSES/MIT-legacy.txt' }
+    from(rootProject.projectDir.parentFile) { include 'index.html', 'style.css', 'icon.svg', 'src/*.mjs', 'assets/aio.svg', 'LICENSE', 'NOTICE', 'LICENSES/MIT-legacy.txt' }
     into(layout.buildDirectory.dir('generated/omidAssets'))
 }
 tasks.named('preBuild').configure {

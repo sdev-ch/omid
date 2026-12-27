@@ -15,32 +15,47 @@ Current combined distribution; prior MIT grants remain valid for previously lice
 <script type="module" src="src/app.mjs"></script>
 </head>
 <body>
-<header class="top"><a class="brand" href="./" aria-label="Ømid">Ømid<span>ZERO MIDDLEMAN</span></a><div class="tools"><label for="lang" class="sr" data-i="language">Language</label><select id="lang"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select><button id="theme" type="button" data-i="theme">Theme</button></div></header>
+<header class="top"><div class="brand"><img src="icon.svg" alt="" width="38" height="38"><span>Ømid</span></div><button id="settingsToggle" class="icon-button" data-aria="settings" aria-expanded="false" aria-controls="settingsPane"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="8"/></svg></button></header>
 <main>
-<section class="hero"><div class="eyebrow" data-i="preview">DEVELOPMENT PREVIEW · 0.1.0</div><h1 data-i="headline">Just you. Just them.</h1><p data-i="intro">Direct communication, no mandatory account or application relay.</p><div class="chips"><span data-i="local">Local identity</span><span data-i="direct">Direct paths only</span><span data-i="open">Open source</span></div></section>
-<noscript>JavaScript is required for local cryptography and WebRTC.</noscript>
 <div id="status" role="status" aria-live="polite" class="status" data-state="idle"></div>
-<div class="layout">
-<section class="panel" aria-labelledby="pairTitle">
-<div class="sectionhead"><span class="step">01</span><h2 id="pairTitle" data-i="pair">Connect</h2></div>
-<p data-i="pairHelp">Share an invitation privately, then exchange a reply. Compare both identity fingerprints independently.</p>
-<details><summary data-i="identity">My identity fingerprint</summary><output id="identity" class="fingerprint" dir="ltr"></output><button id="copyId" data-i="copy">Copy</button></details>
-<label for="mode" data-i="mode">Session mode</label><select id="mode"><option value="text" data-i="text">Text</option><option value="audio" data-i="audio">Audio</option><option value="video" data-i="video">Video</option></select>
-<button class="primary" id="offer" data-i="create">Create invitation</button>
-<label for="out" data-i="out">My invitation / reply</label><textarea id="out" rows="3" readonly dir="ltr" spellcheck="false"></textarea><button id="copy" data-i="copy">Copy</button>
-<label for="in" data-i="incoming">Received invitation / reply</label><textarea id="in" rows="3" dir="ltr" spellcheck="false" maxlength="262144"></textarea><button class="primary" id="accept" data-i="accept">Verify and connect</button>
-<div id="verifyBox" hidden><p data-i="verifyHelp">Compare this entire fingerprint with the other person's own identity using an independent trusted channel. The signature alone does not identify the person.</p><p><span data-i="mode">Session mode</span>: <strong id="verifyMode"></strong></p><output id="peerFingerprint" class="fingerprint" dir="ltr"></output><label class="check"><input type="checkbox" id="verified"><span data-i="verified">I verified this fingerprint independently.</span></label><button id="confirm" class="primary" disabled data-i="confirm">Confirm and continue</button><button id="cancel" data-i="cancel">Cancel</button></div>
-<button id="close" class="danger" data-i="disconnect">Disconnect / reset</button>
+<section id="home" class="home">
+<div class="home-mark"><img src="icon.svg" alt="" width="76" height="76"></div>
+<h1 data-i="homeTitle"></h1><p data-i="homeText"></p>
+<button id="startNew" class="primary big" data-i="newChat"></button>
+<button id="startJoin" class="big" data-i="joinChat"></button>
+<p class="small" data-i="testNotice"></p>
 </section>
-<section class="panel chat" aria-labelledby="chatTitle"><div class="sectionhead"><span class="step">02</span><h2 id="chatTitle" data-i="conversation">Conversation</h2></div>
-<div id="media" hidden><video id="remoteVideo" autoplay playsinline controls aria-label="Remote media"></video><video id="localVideo" autoplay playsinline muted aria-label="Local media"></video><div class="tools"><button id="mic" data-i="mic">Microphone on/off</button><button id="cam" data-i="cam">Camera on/off</button></div></div>
-<div id="messages" role="log" aria-live="polite" tabindex="0"></div>
+<section id="pairPane" class="panel pair" hidden>
+<div class="sectionhead"><button id="close" class="back" data-i="back"></button><span id="stepNumber" class="step"></span></div>
+<p id="nextAction" class="sr"></p>
+<div id="chooseMode" class="step-card"><h2 data-i="chooseTitle"></h2><label for="mode" data-i="mode"></label><select id="mode"><option value="text" data-i="text"></option><option value="audio" data-i="audio"></option><option value="video" data-i="video"></option></select><button class="primary" id="offer" data-i="create"></button></div>
+<div id="shareStep" class="step-card" hidden><h2 id="shareHeading"></h2><p id="shareExplanation"></p><button id="copy" class="primary" data-i="copyLink"></button><button id="shareNative" hidden data-i="shareLink"></button><details id="showOwnCode" hidden><summary data-i="myCode"></summary><output id="ownCodeShare" class="fingerprint" dir="ltr"></output></details><textarea id="copyFallback" hidden readonly rows="3" dir="ltr" spellcheck="false" data-aria="copyCode"></textarea><textarea id="out" readonly rows="2" dir="ltr" spellcheck="false" class="sr" aria-hidden="true" tabindex="-1"></textarea></div>
+<div id="receiveStep" class="step-card" hidden><h2 id="receiveHeading"></h2><p id="receiveExplanation"></p><button id="pasteCode" class="primary" type="button" data-i="pasteCode"></button><details id="manualPaste"><summary data-i="manualEntry"></summary><label for="in" class="sr" data-i="incoming"></label><textarea id="in" rows="3" dir="ltr" spellcheck="false" maxlength="262144" autocomplete="off" data-placeholder="pasteHint"></textarea><button id="accept" data-i="continueLabel"></button></details></div>
+<div id="verifyBox" hidden><h2 data-i="checkPerson"></h2><p data-i="verifyHelp"></p><p><span data-i="mode"></span> : <strong id="verifyMode"></strong></p><output id="peerFingerprint" class="fingerprint" dir="ltr"></output><details><summary data-i="myCode"></summary><output id="myVerifyCode" class="fingerprint" dir="ltr"></output></details><label class="check"><input type="checkbox" id="verified"><span data-i="verified"></span></label><button id="confirm" class="primary" disabled data-i="confirm"></button><button id="cancel" data-i="cancel"></button></div>
+</section>
+<section id="chatPane" class="panel chat" hidden aria-labelledby="chatTitle"><div class="sectionhead"><button id="leaveChat" class="back" data-i="back"></button><h2 id="chatTitle" data-i="conversation">Conversation</h2></div>
+<div id="media" hidden><video id="remoteVideo" autoplay playsinline controls data-aria="remoteMedia" aria-label="Remote media"></video><video id="localVideo" autoplay playsinline muted data-aria="localMedia" aria-label="Local media"></video><div class="tools"><button id="mic" data-i="mic">Microphone on/off</button><button id="cam" data-i="cam">Camera on/off</button></div></div>
+<div id="messages" data-empty="" role="log" aria-live="polite" tabindex="0"></div>
 <form id="composer"><label for="message" class="sr" data-i="message">Message</label><textarea id="message" rows="2" maxlength="4000" disabled data-placeholder="message"></textarea><button id="send" type="submit" class="primary" disabled data-i="send">Send</button></form>
-<p class="small" data-i="memory">Messages stay in this session's memory. Disconnecting clears them. No offline delivery.</p>
+<p class="small" data-i="memory"></p>
 </section>
-</div>
+
+<section id="settingsPane" class="panel settings" hidden><div class="sectionhead"><h2 data-i="settings"></h2><button id="settingsClose" data-i="doneLabel"></button></div><label for="lang" data-i="language"></label><select id="lang"><option value="en" data-i="langEn"></option><option value="fr" data-i="langFr"></option><option value="ar" data-i="langAr"></option></select><button id="theme" data-i="theme"></button><details><summary data-i="identity">My identity fingerprint</summary><output id="identity" class="fingerprint" dir="ltr"></output><button id="copyId" data-i="copy">Copy</button></details>
+<details id="advanced"><summary data-i="advancedLabel"></summary><a id="nativeEntry" href="https://appassets.androidplatform.net/native-test" hidden data-i="nativeTest"></a><details id="splitLab" class="advanced"><summary data-i="splitTitle">ØMP Split — test</summary><div class="lab-group">
+<p data-i="splitHelp"></p><p id="splitStatus" role="status"></p>
+<h3 data-i="splitReceive"></h3><button id="splitNew" type="button" data-i="splitNew"></button>
+<label for="splitChallengeOut" data-i="splitChallenge"></label><textarea id="splitChallengeOut" readonly rows="2" dir="ltr" spellcheck="false"></textarea><button data-split-copy="splitChallengeOut" data-i="copy"></button>
+<label for="splitVisualIn" data-i="splitVisualIn"></label><textarea id="splitVisualIn" maxlength="350000" rows="2" dir="ltr" spellcheck="false" autocomplete="off"></textarea>
+<label for="splitSoundIn" data-i="splitSoundIn"></label><textarea id="splitSoundIn" maxlength="75" rows="2" dir="ltr" spellcheck="false" autocomplete="off"></textarea>
+<button class="primary" id="splitRead" data-i="splitRead"></button>
+<h3 data-i="splitSend"></h3><label for="splitChallengeIn" data-i="splitChallengeIn"></label><textarea id="splitChallengeIn" maxlength="1024" rows="2" dir="ltr" spellcheck="false" autocomplete="off"></textarea><button id="splitInspect" data-i="splitInspect"></button><output id="splitRecipient" class="fingerprint" dir="ltr"></output>
+<label for="splitExpected" data-i="splitExpected"></label><textarea id="splitExpected" maxlength="79" rows="2" dir="ltr" spellcheck="false" autocomplete="off"></textarea>
+<button class="primary" id="splitMake" data-i="splitMake"></button>
+<label for="splitVisualOut" data-i="splitVisualOut"></label><textarea id="splitVisualOut" readonly rows="2" dir="ltr" spellcheck="false"></textarea><button data-split-copy="splitVisualOut" data-i="copy"></button>
+<label for="splitSoundOut" data-i="splitSoundOut"></label><textarea id="splitSoundOut" readonly rows="2" dir="ltr" spellcheck="false"></textarea><button data-split-copy="splitSoundOut" data-i="copy"></button>
+<button id="splitClear" data-i="splitClear"></button></div></details>
 <section class="panel inspector"><div class="sectionhead"><span class="step">03</span><h2 data-i="inspector">Privacy inspector</h2></div><div class="metrics"><div><strong>0</strong><span data-i="ice">Configured ICE servers</span></div><div><strong>0</strong><span data-i="relay">Configured application relays</span></div><div><strong id="pairType">—</strong><span data-i="path">Observed selected path</span></div></div><p data-i="privacy">A direct session may expose your IP address to the peer. No path is guaranteed. This inspector is not an independent network audit.</p><p id="stats" dir="ltr" class="small"></p><button id="diagnose" data-i="diagnose">Local test report</button><textarea id="diagnostic" rows="5" readonly dir="ltr" hidden></textarea><button id="copyDiagnostic" data-i="copy" hidden>Copy</button></section>
 <section class="notice"><h2 data-i="limits">Know the limits</h2><p data-i="warning">Development preview, not independently audited. Use a trusted copy. Both peers must be online; restrictive networks may prevent connection. No hidden fallback.</p></section>
+</details><div class="about"><span>Ømid 0.1.0 · © 2026 <a href="https://sdev.ch">SDEV</a></span><a href="https://github.com/sdev-ch/omid" data-i="source"></a><a class="aio" href="https://io.sdev.ch" data-aria="aioLabel" data-title="aioLabel" aria-label="AIO"></a></div></section>
 </main>
-<footer><span>Ømid 0.1.0 · © 2026 SDEV / AIO contributors</span><a href="https://github.com/sdev-ch/omid">Source · AGPL v3</a><span class="aio" title="Human engineering · AI augmented · Open source">AIO</span></footer>
 </body></html>

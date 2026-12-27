@@ -97,7 +97,7 @@ pub fn candidates(addresses: &[SocketAddr]) -> Result<Vec<SocketAddr>> {
     let mut seen = HashSet::new();
     let mut output = Vec::new();
     for &address in addresses {
-        if address.port()==0 || address.ip().is_unspecified() || address.ip().is_multicast() {
+        if address.port()==0 || address.ip().is_unspecified() || address.ip().is_multicast() || match address { SocketAddr::V4(a)=>a.ip().is_broadcast()||a.ip().is_link_local(), SocketAddr::V6(a)=>a.scope_id()!=0||a.ip().is_unicast_link_local()||a.ip().to_ipv4_mapped().is_some() } {
             return Err(invalid("invalid remote endpoint").into());
         }
         if seen.insert(address) { output.push(address); }

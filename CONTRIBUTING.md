@@ -15,3 +15,5 @@ Use standard cryptography, least privilege and bounded resources. Prefer fail-cl
 A maintainer must configure GitHub branch protection to enforce required checks at repository level; this document by itself does not enforce them.
 
 Every material change must update the documentation index as needed, protocol contract if relevant, project decision record, evidence and remaining release gates. Link exact commits and CI runs. Record failed tests and limits. English technical documentation; maintain a French project summary. Contributions must be authorized by the contributor and offered under AGPL-3.0-only for incorporation, unless separately agreed. Contributors retain their own copyrights; no assignment or retroactive withdrawal of MIT rights is implied. Identify third-party code and its license. See LICENSING.md.
+
+Security changes require a finding ID, negative test, recorded result and explicit residual risk. Run security/check.py and the locked test suite; do not bypass security-policy failures. Do not close findings solely on a green build. See docs/DEVSECOPS.md.

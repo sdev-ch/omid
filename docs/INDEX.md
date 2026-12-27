@@ -15,3 +15,13 @@ This repository, not a private conversation, is the engineering source of truth.
 - [Direct chat profile and proof](DIRECT-CHAT.md)
 
 - [Android / Web field-test kit](ANDROID-WEB-FIELD.md)
+
+- [UX 2027 direction and design proposal](UX-2027.md)
+
+- [ØMP Split and portable identity laboratory](SPLIT-AND-IDENTITY.md)
+
+- [Security review and release gates](SECURITY-REVIEW-2026-12-27.md)
+
+- [DevSecOps policy and release gates](DEVSECOPS.md)
+
+- [Démarrage rapide en français](QUICKSTART-FR.md)
