@@ -38,3 +38,7 @@ Node.js 22+ recommended for protocol tests. The application has no package-insta
 Read [architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), [security](SECURITY.md) and [roadmap](docs/ROADMAP.md). See [LICENSE](LICENSE).
 
 The name is Ømid; technical ASCII paths use omid. Canonical project: https://github.com/sdev-ch/omid.
+
+## Native direct transport preview
+
+A separate Rust TCP/TLS 1.3 vertical slice is described in [native/README.md](native/README.md). It exercises explicitly supplied, authenticated endpoints and pre-send fallback. It is not yet a replacement for the Web client, and does not provide active multipath or native calls. The CI matrix validates native builds separately.

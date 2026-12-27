@@ -12,3 +12,7 @@ Report vulnerabilities privately through GitHub private vulnerability reporting 
 - Messages are in memory only; the remote participant can copy them. No offline delivery. Closing the tab or disconnecting clears the local UI history.
 - Camera and mic are requested only on an explicit offer/accept action. Stop tracks on disconnect, connection failure and invitation expiry. Outgoing data channel buffering is bounded by a 256 KiB threshold. No background reception.
 - Untrusted text is rendered with textContent, not HTML. Invitation and message size limits are enforced.
+
+## Native preview
+
+The Rust preview uses TLS 1.3 mutual authentication and exact peer-certificate pinning, with ephemeral keys and explicit numeric addresses. Obtain the certificate via an independently authenticated channel. No automatic retry after application data begins; acknowledgment failure leaves delivery unknown. It is a single-message CLI with bounded input and socket timeouts, not a hardened Internet listener. No persistent native identity or Web interoperability yet.

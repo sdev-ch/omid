@@ -39,3 +39,15 @@ jobs:
             sleep 1
           done
           node tests/browser.mjs
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - run: cargo test --manifest-path native/Cargo.toml
+      - run: cargo check --manifest-path native/Cargo.toml --all-targets

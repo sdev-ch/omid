@@ -1,0 +1,9 @@
+[package]
+name = "omid-native"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Direct authenticated transport foundation for Ømid"
+[dependencies]
+rustls = { version = "0.23.37", default-features = false, features = ["std", "ring"] }
+rcgen = "0.13.2"
