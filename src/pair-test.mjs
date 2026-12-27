@@ -7,7 +7,7 @@ export function mountPairTest({identity,t,canRun,receiveCode}){
  let receiver=null,epoch=0,active=false,timer=null;
  const buttons=['splitNew','splitInspect','splitMake','splitRead'];
  const fields=['splitChallengeOut','splitChallengeIn','splitExpected','splitVisualOut','splitSoundOut','splitVisualIn','splitSoundIn'];
- const status=k=>{$('splitStatus').textContent=t(k);};
+ let statusKey='splitReady';const status=k=>{statusKey=k;$('splitStatus').textContent=t(k);};window.addEventListener('omid-language-change',()=>status(statusKey));
  function clear(k='splitReady'){
   epoch++;clearTimeout(timer);receiver?.close();receiver=null;
   for(const id of fields)$(id).value='';

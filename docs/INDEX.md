@@ -23,3 +23,5 @@ This repository, not a private conversation, is the engineering source of truth.
 - [Security review and release gates](SECURITY-REVIEW-2026-12-27.md)
 
 - [DevSecOps policy and release gates](DEVSECOPS.md)
+
+- [Démarrage rapide en français](QUICKSTART-FR.md)

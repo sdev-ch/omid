@@ -63,8 +63,8 @@ public final class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(false);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
-                if(r.isForMainFrame()&&r.hasGesture()&&SOURCE.equals(r.getUrl().toString())){
-                    try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(SOURCE)));}catch(ActivityNotFoundException ignored){}
+                if(r.isForMainFrame()&&r.hasGesture()&&(SOURCE.equals(r.getUrl().toString())||"https://io.sdev.ch/".equals(r.getUrl().toString())||"https://io.sdev.ch".equals(r.getUrl().toString())||"https://sdev.ch/".equals(r.getUrl().toString())||"https://sdev.ch".equals(r.getUrl().toString()))){
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(ActivityNotFoundException ignored){}
                 }
                 return !HOME.equals(r.getUrl().toString());
             }
@@ -130,7 +130,7 @@ public final class MainActivity extends Activity {
         action(l,tr("Connect and test","Connecter et tester"),()->fieldTest(false));
         result=label(l,tr("No test executed yet.","Aucun test exécuté."));
         action(l,tr("Copy test result","Copier le résultat du test"),()->copy(result.getText().toString()));
-        ImageView mark=new ImageView(this);mark.setImageResource(ch.sdev.omid.R.drawable.aio_mark);mark.setColorFilter(0xFFA99CFF);mark.setContentDescription("AIO — Human engineering · AI augmented · Open source");LinearLayout.LayoutParams markParams=new LinearLayout.LayoutParams((int)(38*getResources().getDisplayMetrics().density),(int)(25*getResources().getDisplayMetrics().density));l.addView(mark,markParams);label(l,"© 2026 SDEV / AIO contributors · AGPL-3.0-only");
+        ImageView mark=new ImageView(this);mark.setImageResource(ch.sdev.omid.R.drawable.aio_mark);mark.setColorFilter(0xFF91ACFF);mark.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://io.sdev.ch")));}catch(ActivityNotFoundException ignored){}});mark.setContentDescription("AIO — Human engineering · AI augmented · Open source");LinearLayout.LayoutParams markParams=new LinearLayout.LayoutParams((int)(38*getResources().getDisplayMetrics().density),(int)(25*getResources().getDisplayMetrics().density));l.addView(mark,markParams);label(l,"© 2026 SDEV · AGPL-3.0-only");
         return scroll;
     }
     private void copy(String s){if(!"—".equals(s))((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Ømid",s));}

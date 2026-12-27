@@ -16,7 +16,15 @@ try{
  await a.evaluate(()=>{const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=constraints=>new Promise(resolve=>{window.releaseTestMedia=async()=>{const s=await original(constraints);window.testLateTracks=s.getTracks();resolve(s);navigator.mediaDevices.getUserMedia=original;};});});
  await a.locator('#mode').selectOption('audio');await a.locator('#offer').click();await a.waitForFunction(()=>!!window.releaseTestMedia);await a.locator('#close').click();await a.evaluate(()=>window.releaseTestMedia());await a.waitForFunction(()=>window.testLateTracks?.every(t=>t.readyState==='ended')&&!document.getElementById('offer').disabled);assert.equal(await a.locator('#out').inputValue(),'');console.log('PASS cancelled permission acquisition releases late tracks');
  await a.reload();await a.waitForFunction(()=>document.getElementById('identity').textContent.length>10);assert.equal(await a.locator('#identity').textContent(),id1);
- await b.locator('#lang').selectOption('ar');assert.equal(await b.locator('html').getAttribute('dir'),'rtl');await b.locator('#lang').selectOption('fr');
+ for(const lang of ['ar','en','fr','ar','fr']){
+  await b.locator('#lang').selectOption(lang);
+  assert.equal(await b.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+  const bad=await b.evaluate(lang=>[...document.querySelectorAll('[data-i],#splitStatus,#nextAction,#status')].filter(e=>{const s=e.textContent;return lang==='ar'?!/[\u0600-\u06ff]/.test(s):/[\u0600-\u06ff]/.test(s);}).map(e=>e.id||e.dataset.i),lang);
+  assert.deepEqual(bad,[]);
+ }
+ await b.evaluate(()=>document.documentElement.dataset.theme='light');assert.equal(await b.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toUpperCase()),'#2548D8');
+ await b.locator('#theme').click();assert.equal(await b.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toUpperCase()),'#91ACFF');
+ console.log('PASS language isolation, live Split status translation and blue themes');
  for(const selected of ['text','audio','video']){
   await a.locator('#mode').selectOption(selected);await a.locator('#offer').click();await a.waitForFunction(()=>document.getElementById('out').value.startsWith('OMP1.'));
   if(selected!=='text')assert.equal(await a.evaluate(()=>document.getElementById('localVideo').srcObject.getTracks().every(t=>!t.enabled)),true);

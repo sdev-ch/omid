@@ -15,22 +15,22 @@ Current combined distribution; prior MIT grants remain valid for previously lice
 <script type="module" src="src/app.mjs"></script>
 </head>
 <body>
-<header class="top"><a class="brand" href="./" aria-label="Ømid">Ømid<span>ZERO MIDDLEMAN</span></a><div class="tools"><label for="lang" class="sr" data-i="language">Language</label><select id="lang"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select><button id="theme" type="button" data-i="theme">Theme</button></div></header>
+<header class="top"><a class="brand" href="./" aria-label="Ømid">Ømid<span>ZERO MIDDLEMAN</span></a><div class="tools"><label for="lang" class="sr" data-i="language">Language</label><select id="lang"><option value="en" data-i="langEn">English</option><option value="fr" data-i="langFr">French</option><option value="ar" data-i="langAr">Arabic</option></select><button id="theme" type="button" data-i="theme">Theme</button></div></header>
 <main>
 <section class="hero"><div class="eyebrow" data-i="preview">DEVELOPMENT PREVIEW · 0.1.0</div><h1 data-i="headline">Just you. Just them.</h1><p data-i="intro">Direct communication, no mandatory account or application relay.</p><div class="chips"><span data-i="local">Local identity</span><span data-i="direct">Direct paths only</span><span data-i="open">Open source</span></div></section>
 <noscript>JavaScript is required for local cryptography and WebRTC.</noscript>
 <div id="status" role="status" aria-live="polite" class="status" data-state="idle"></div>
-<div class="layout">
+<details class="guide" id="quickGuide" open><summary data-i="guideTitle">Connect two devices</summary><p data-i="guideBefore"></p><ol><li data-i="guide1"></li><li data-i="guide2"></li><li data-i="guide3"></li><li data-i="guide4"></li></ol><p data-i="guideFail"></p></details><div class="layout">
 <section class="panel" aria-labelledby="pairTitle">
 <div class="sectionhead"><span class="step">01</span><h2 id="pairTitle" data-i="pair">Connect</h2></div>
 <p data-i="pairHelp">Share an invitation privately, then exchange a reply. Compare both identity fingerprints independently.</p>
 <details><summary data-i="identity">My identity fingerprint</summary><output id="identity" class="fingerprint" dir="ltr"></output><button id="copyId" data-i="copy">Copy</button></details>
-<label for="mode" data-i="mode">Session mode</label><select id="mode"><option value="text" data-i="text">Text</option><option value="audio" data-i="audio">Audio</option><option value="video" data-i="video">Video</option></select>
+<p class="next" id="nextAction" role="status"></p><div class="step-card"><h3 data-i="startTitle"></h3><label for="mode" data-i="mode">Session mode</label><select id="mode"><option value="text" data-i="text">Text</option><option value="audio" data-i="audio">Audio</option><option value="video" data-i="video">Video</option></select>
 <button class="primary" id="offer" data-i="create">Create invitation</button>
-<label for="out" data-i="out">My invitation / reply</label><textarea id="out" rows="3" readonly dir="ltr" spellcheck="false"></textarea><button id="copy" data-i="copy">Copy</button>
-<label for="in" data-i="incoming">Received invitation / reply</label><textarea id="in" rows="3" dir="ltr" spellcheck="false" maxlength="262144"></textarea><button class="primary" id="accept" data-i="accept">Verify and connect</button>
+</div><div class="step-card"><h3 data-i="shareTitle"></h3><label for="out" data-i="out">My invitation / reply</label><textarea class="code-field" id="out" rows="2" readonly dir="ltr" spellcheck="false"></textarea><button id="copy" data-i="copyCode">Copy code</button></div>
+<div class="step-card"><h3 data-i="receiveTitle"></h3><label for="in" data-i="incoming">Received invitation / reply</label><textarea class="code-field" id="in" rows="2" dir="ltr" spellcheck="false" maxlength="262144"></textarea><button id="pasteCode" type="button" data-i="pasteCode">Paste code</button><button class="primary" id="accept" data-i="accept">Verify and connect</button>
 <div id="verifyBox" hidden><p data-i="verifyHelp">Compare this entire fingerprint with the other person's own identity using an independent trusted channel. The signature alone does not identify the person.</p><p><span data-i="mode">Session mode</span>: <strong id="verifyMode"></strong></p><output id="peerFingerprint" class="fingerprint" dir="ltr"></output><label class="check"><input type="checkbox" id="verified"><span data-i="verified">I verified this fingerprint independently.</span></label><button id="confirm" class="primary" disabled data-i="confirm">Confirm and continue</button><button id="cancel" data-i="cancel">Cancel</button></div>
-<details id="splitLab"><summary data-i="splitTitle">ØMP Split — test</summary><div class="lab-group">
+</div><details id="splitLab" class="advanced"><summary data-i="splitTitle">ØMP Split — test</summary><div class="lab-group">
 <p data-i="splitHelp"></p><p id="splitStatus" role="status"></p>
 <h3 data-i="splitReceive"></h3><button id="splitNew" type="button" data-i="splitNew"></button>
 <label for="splitChallengeOut" data-i="splitChallenge"></label><textarea id="splitChallengeOut" readonly rows="2" dir="ltr" spellcheck="false"></textarea><button data-split-copy="splitChallengeOut" data-i="copy"></button>
@@ -46,8 +46,8 @@ Current combined distribution; prior MIT grants remain valid for previously lice
 <button id="close" class="danger" data-i="disconnect">Disconnect / reset</button>
 </section>
 <section class="panel chat" aria-labelledby="chatTitle"><div class="sectionhead"><span class="step">02</span><h2 id="chatTitle" data-i="conversation">Conversation</h2></div>
-<div id="media" hidden><video id="remoteVideo" autoplay playsinline controls aria-label="Remote media"></video><video id="localVideo" autoplay playsinline muted aria-label="Local media"></video><div class="tools"><button id="mic" data-i="mic">Microphone on/off</button><button id="cam" data-i="cam">Camera on/off</button></div></div>
-<div id="messages" role="log" aria-live="polite" tabindex="0"></div>
+<div id="media" hidden><video id="remoteVideo" autoplay playsinline controls data-aria="remoteMedia" aria-label="Remote media"></video><video id="localVideo" autoplay playsinline muted data-aria="localMedia" aria-label="Local media"></video><div class="tools"><button id="mic" data-i="mic">Microphone on/off</button><button id="cam" data-i="cam">Camera on/off</button></div></div>
+<div id="messages" data-empty="" role="log" aria-live="polite" tabindex="0"></div>
 <form id="composer"><label for="message" class="sr" data-i="message">Message</label><textarea id="message" rows="2" maxlength="4000" disabled data-placeholder="message"></textarea><button id="send" type="submit" class="primary" disabled data-i="send">Send</button></form>
 <p class="small" data-i="memory">Messages stay in this session's memory. Disconnecting clears them. No offline delivery.</p>
 </section>
@@ -55,5 +55,5 @@ Current combined distribution; prior MIT grants remain valid for previously lice
 <section class="panel inspector"><div class="sectionhead"><span class="step">03</span><h2 data-i="inspector">Privacy inspector</h2></div><div class="metrics"><div><strong>0</strong><span data-i="ice">Configured ICE servers</span></div><div><strong>0</strong><span data-i="relay">Configured application relays</span></div><div><strong id="pairType">—</strong><span data-i="path">Observed selected path</span></div></div><p data-i="privacy">A direct session may expose your IP address to the peer. No path is guaranteed. This inspector is not an independent network audit.</p><p id="stats" dir="ltr" class="small"></p><button id="diagnose" data-i="diagnose">Local test report</button><textarea id="diagnostic" rows="5" readonly dir="ltr" hidden></textarea><button id="copyDiagnostic" data-i="copy" hidden>Copy</button></section>
 <section class="notice"><h2 data-i="limits">Know the limits</h2><p data-i="warning">Development preview, not independently audited. Use a trusted copy. Both peers must be online; restrictive networks may prevent connection. No hidden fallback.</p></section>
 </main>
-<footer><span>Ømid 0.1.0 · © 2026 SDEV / AIO contributors</span><a href="https://github.com/sdev-ch/omid">Source · AGPL v3</a><a class="aio" href="https://github.com/sdev-ch/omid" aria-label="AIO — Human engineering · AI augmented · Open source" title="AIO — Human engineering · AI augmented · Open source"></a></footer>
+<footer><span>Ømid 0.1.0 · © 2026 <a href="https://sdev.ch">SDEV</a></span><a href="https://github.com/sdev-ch/omid" data-i="source">Source · AGPL v3</a><a class="aio" href="https://io.sdev.ch" data-aria="aioLabel" data-title="aioLabel" aria-label="AIO"></a></footer>
 </body></html>
