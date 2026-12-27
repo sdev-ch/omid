@@ -79,10 +79,12 @@ jobs:
           gradle-version: '8.9'
       - run: rustup toolchain install 1.101.0 --profile minimal
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Install Android SDK and NDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
       - name: Compile real Rust core for Android ARM64 and x86-64
-        run: bash android/build-rust.sh
+        run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" bash android/build-rust.sh
       - name: Build debug APK and instrumentation APK
         run: gradle -p android :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Verify packaging and debug signature
