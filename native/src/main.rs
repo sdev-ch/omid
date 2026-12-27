@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
-use omid_native::{Identity, MAX_CERTIFICATE, MAX_MESSAGE, receive_one, send};
+use omid_native::{Identity, MAX_CERTIFICATE, MAX_MESSAGE, receive_one, send, vault, contact::Contact};
+use zeroize::Zeroizing;
+use std::path::Path;
 use std::{io::{self, BufRead, Write}, net::{SocketAddr,TcpListener}, time::Duration};
 type Result<T> = std::result::Result<T,Box<dyn std::error::Error+Send+Sync>>;
 fn hex(bytes:&[u8])->String{bytes.iter().map(|b|format!("{b:02x}")).collect()}
@@ -16,9 +18,56 @@ fn decode(value:&str)->Result<Vec<u8>>{
     if b.is_empty()||b.len()%2!=0||b.len()>MAX_CERTIFICATE*2||!b.iter().all(u8::is_ascii_hexdigit){return Err("invalid certificate".into());}
     (0..b.len()).step_by(2).map(|i|u8::from_str_radix(&value[i..i+2],16).map_err(Into::into)).collect()
 }
+fn password()->Result<Zeroizing<String>>{
+ // The preview has no portable no-echo TTY implementation. Do not pretend otherwise.
+ // A trusted pipe can supply the first stdin line; interactive entry is visibly echoed.
+ use std::io::IsTerminal;
+ if io::stdin().is_terminal(){eprintln!("WARNING: passphrase input is visible in this development CLI. Use a private terminal; never a shared or recorded console.");}
+ Ok(Zeroizing::new(line("Vault passphrase (12+ bytes): ",1024)?))
+}
+fn trusted_card(path:&str)->Result<Contact>{
+ let card=Contact::load(Path::new(path))?;
+ println!("Peer certificate SHA-256: {}",card.fingerprint());
+ let verified=line("Enter full peer fingerprint obtained independently: ",64)?;
+ if verified.to_ascii_lowercase()!=card.fingerprint(){return Err("peer fingerprint mismatch".into());}
+ Ok(card)
+}
+fn persistent(args:&[String])->Result<bool>{
+ let Some(command)=args.first().map(String::as_str) else{return Ok(false)};
+ match command{
+  "identity-create"|"identity-show"=>{
+   if args.len()!=2{return Err("identity-create/show VAULT".into());}
+   let pass=password()?;let path=Path::new(&args[1]);
+   let id=if command=="identity-create"{vault::create(path,pass.as_bytes())?}else{vault::load(path,pass.as_bytes())?};
+   println!("Identity certificate SHA-256: {}",id.fingerprint());
+  }
+  "card-export"=>{
+   if args.len()<4{return Err("card-export VAULT CARD IP:PORT [IP:PORT ...]".into());}
+   let pass=password()?;let id=vault::load(Path::new(&args[1]),pass.as_bytes())?;
+   let paths=args[3..].iter().map(|a|a.parse::<SocketAddr>()).collect::<std::result::Result<Vec<_>,_>>()?;
+   Contact::new(id.public_certificate(),&paths)?.save_new(Path::new(&args[2]))?;
+   println!("Public contact card saved. Share privately. Certificate SHA-256: {}",id.fingerprint());
+  }
+  "listen-with"|"send-with"=>{
+   if args.len()!=if command=="listen-with"{4}else{3}{return Err("listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD".into());}
+   let pass=password()?;let id=vault::load(Path::new(&args[1]),pass.as_bytes())?;drop(pass);
+   let peer=trusted_card(&args[2])?;let timeout=Duration::from_secs(3);
+   if command=="listen-with"{
+    let addr:SocketAddr=args[3].parse()?;let listener=TcpListener::bind(addr)?;println!("Listening on {}",listener.local_addr()?);
+    let message=receive_one(&listener,&id,peer.certificate(),timeout)?;println!("Accepted: {message:?}");
+   }else{
+    let message=line("Message: ",MAX_MESSAGE)?;
+    let path=send(&id,peer.certificate(),peer.addresses(),&message,timeout)?;println!("Peer acknowledged over {path}");
+   }
+  }
+  _=>return Ok(false)
+ }
+ Ok(true)
+}
 fn run()->Result<()>{
     let args:Vec<_>=std::env::args().skip(1).collect();
-    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native listen IP:PORT | send IP:PORT [IP:PORT ...]".into());}
+    if persistent(&args)?{return Ok(());}
+    if args.len()<2||!matches!(args[0].as_str(),"listen"|"send"){return Err("Usage: omid-native identity-create VAULT | identity-show VAULT | card-export VAULT CARD IP:PORT... | listen-with VAULT PEER_CARD BIND | send-with VAULT PEER_CARD | listen IP:PORT | send IP:PORT...".into());}
     let identity=Identity::generate()?;
     let listener=if args[0]=="listen"{
       if args.len()!=2{return Err("listen requires one numeric address".into());}
