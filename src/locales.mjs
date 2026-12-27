@@ -4,5 +4,6 @@ const ar={language:'اللغة',theme:'المظهر',preview:'نسخة تطوي�
 Object.assign(en,{expired:'Invitation or connection window expired. Session cleared.',replay:'This invitation was already used or the local safety limit was reached. Ask for a new invitation.',unsafePath:'Unacceptable network path. Session closed.',bufferFull:'Connection is congested. Your unsent text is still here.'});
 Object.assign(fr,{expired:'Invitation ou délai de connexion expiré. Session effacée.',replay:'Invitation déjà utilisée ou limite de sécurité locale atteinte. Demandez une nouvelle invitation.',unsafePath:'Chemin réseau non autorisé. Session fermée.',bufferFull:'Connexion saturée. Votre texte non envoyé est conservé.'});
 Object.assign(ar,{expired:'انتهت صلاحية الدعوة أو مهلة الاتصال. تم مسح الجلسة.',replay:'استُخدمت الدعوة مسبقاً أو بلغ حد الأمان المحلي. اطلب دعوة جديدة.',unsafePath:'مسار شبكة غير مسموح. أُغلقت الجلسة.',bufferFull:'الاتصال مزدحم. بقي النص غير المرسل محفوظاً.'});
+Object.assign(en,{diagnose:'Local test report'});Object.assign(fr,{diagnose:'Rapport de test local'});Object.assign(ar,{diagnose:'تقرير اختبار محلي'});
 export const catalogs={en,fr,ar};
 export function locale(value){return Object.hasOwn(catalogs,value)?value:'en';}

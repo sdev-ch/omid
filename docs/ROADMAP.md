@@ -20,3 +20,5 @@ Gate each stage on tests. No mandatory intermediaries, no custom cryptography, n
 - Converge on the product: duplex UI, real-device and cross-network proof, secure credential entry, independent audit, signed distribution. Do not add a wire version without a necessary compatibility change.
 
 - Native bidirectional application chat profile, idle path growth, incremental receive events and CLI: implemented in direct-chat cycle; consult associated CI before marking validated. True simultaneous media streaming and native GUI remain pending.
+
+- Android and Web first: compile Rust for Android from the first APK; dual-profile field validation without a new intermediary. Windows GUI deferred, desktop Rust regression coverage retained.

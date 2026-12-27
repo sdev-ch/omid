@@ -22,5 +22,8 @@ Verified on both Windows and Linux: initial=1, recovered=1, recovery_attempts=1,
 ## Benchmark discipline
 Separate feature comparisons from measured benchmark results. No measured competitive latency, reliability or real-network success rate yet. Compare same network conditions and policies (including disabling relays) with ICE/WebRTC and relevant P2P stacks. Record denominators, failed cases, network topology, OS, build SHA, test version and metrics. Do not claim market uniqueness based on feature comparison.
 
-## Direct chat proof (pending new CI)
-Expected: listener speaks first without connector DATA; idle growth adds one socket; first connector DATA committed before injected response loss; one duplicate suppressed, 1 forward + 2 reverse messages, orderly close. Also test last-socket recovery and invalid request/receipt. Record actual CI outputs after completion; no physical network claim.
+## Direct chat proof (verified)
+Verified on Windows and Linux ([PR 9](https://github.com/sdev-ch/omid/pull/9), [CI](https://github.com/sdev-ch/omid/actions/runs/52114716174), [main](https://github.com/sdev-ch/omid/commit/1e2d67ed857966d5ec00dc2fb1693397c8116e63), [main CI](https://github.com/sdev-ch/omid/actions/runs/52114864087)): 28 Rust and 9 Web protocol tests per OS, Chromium passed. Listener speaks first without connector DATA; idle growth adds one socket; first connector DATA committed before injected response loss; one duplicate suppressed, 1 forward + 2 reverse messages, orderly close. Also test last-socket recovery and invalid request/receipt. Actual ChatProof: sent=1, received=2, reverse_confirmed=2, duplicates=1, learned=1, recovered=0, finished=true. No physical network claim.
+
+## Android field preview (new CI required)
+Separate gates: host bridge tests, native ARM64/x86_64 cross-compilation, APK signing and alignment, Android emulator JNI local execution, then physical Android/Android and Android/Web trials. See ANDROID-WEB-FIELD.md. No result until the relevant run or physical report is recorded.
