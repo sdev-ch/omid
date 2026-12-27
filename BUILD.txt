@@ -1,0 +1,6 @@
+Ømid 0.1.0 — development field preview
+SDEV / AIO · AGPL-3.0-only
+Exact runtime source: https://github.com/sdev-ch/omid/commit/ee2c62ae06672b44a1d1bf8f3cae684fa3055b73
+Validated CI: https://github.com/sdev-ch/omid/actions/runs/52127827056
+Matching Android artifact: https://github.com/sdev-ch/omid/actions/runs/52127827056/artifacts/17983611742
+Development only; no production security certification. Physical tests pending. No relay or service for communication. Only public static Web assets are hosted. Manual invitation/reply and Split laboratory; no live optical/acoustic scan in this snapshot.
