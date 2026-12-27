@@ -12,3 +12,6 @@ Standards: https://csrc.nist.gov/pubs/sp/800/218/final (SSDF); https://mas.owasp
 Source of truth: security/findings.json and SECURITY-REVIEW-2026-12-27.md. Existing WebRTC and ØMP wire profiles unchanged in this cycle. No runtime security service or relay.
 
 Windows regression in CI 52126067252: cross-thread socket shutdown did not satisfy the cancellation latency test. Replace it with 100ms cancellable I/O slices and keep the 2-second test bound. A missing import in transcript test (CI 52126240791) is corrected; both failures remain part of evidence. New run required.
+
+## Second hardening cycle
+Android debug job now depends on every preceding functional and security job (both platform matrices, browser, bridge, security-policy), not just RustSec. Negative policy tests intentionally tamper with vendor blobs, mutable action refs, CSP, JNI exposure and false finding closure in temporary copies. Release flag must fail while any finding is unresolved; closure requires evidence links (not sufficient by itself for review). Gradle runtime and instrumentation inventories are captured; dependency inventories are not a vulnerability scan. No production workflow or branch-protection claim.

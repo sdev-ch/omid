@@ -10,5 +10,8 @@ public class RustProofTest {
         assertTrue(proof,proof.startsWith("PASS"));
         assertTrue(proof,proof.contains("Finished: true"));
         assertEquals(64,NativeBridge.call("identity").length());
+        String card=NativeBridge.call("card\n127.0.0.1:9042");
+        assertTrue(card.startsWith("OMID-CONTACT-2\n"));
+        String epoch=NativeBridge.call("epoch");NativeBridge.call("cancel");assertNotEquals(epoch,NativeBridge.call("epoch"));
     }
 }

@@ -47,13 +47,13 @@
       "id": "SEC-08",
       "severity": "medium",
       "status": "mitigated",
-      "detail": "bound answer implemented; negative and interoperability CI pending, independent review remains"
+      "detail": "bound reply and downgrade refusal validated by Web 21 tests per OS and Chromium in CI 52126382720; independent review pending"
     },
     {
       "id": "SEC-09",
       "severity": "high",
       "status": "partial",
-      "detail": "pinned actions, RustSec and dependency inventory; Gradle/JS scanning and provenance pending"
+      "detail": "baseline pinned CI and RustSec passed; full prerequisite gate, negative policy tests and Gradle inventory added; pending new CI; full SCA and provenance still open"
     },
     {
       "id": "SEC-10",
@@ -64,8 +64,8 @@
     {
       "id": "SEC-11",
       "severity": "medium",
-      "status": "open",
-      "detail": "address binding and physical packet observation pending"
+      "status": "partial",
+      "detail": "native contact v2 signs certificate, timestamps and all explicit addresses; old cards refused; CI pending; actual address ownership, malicious trusted hint and physical capture remain open"
     },
     {
       "id": "SEC-12",

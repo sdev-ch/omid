@@ -49,7 +49,7 @@ fn persistent(args:&[String])->Result<bool>{
    if args.len()<4{return Err("card-export VAULT CARD IP:PORT [IP:PORT ...]".into());}
    let pass=password()?;let id=vault::load(Path::new(&args[1]),pass.as_bytes())?;
    let paths=args[3..].iter().map(|a|a.parse::<SocketAddr>()).collect::<std::result::Result<Vec<_>,_>>()?;
-   Contact::new(id.public_certificate(),&paths)?.save_new(Path::new(&args[2]))?;
+   Contact::signed(&id,&paths)?.save_new(Path::new(&args[2]))?;
    println!("Public contact card saved. Share privately. Certificate SHA-256: {}",id.fingerprint());
   }
   "chat-listen"|"chat-connect"=>{

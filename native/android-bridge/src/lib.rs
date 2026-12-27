@@ -31,7 +31,7 @@ fn execute(command:&str)->Result<String>{
  if let Some(address)=command.strip_prefix("card\n"){
   let addr:SocketAddr=address.parse()?;
   if addr.ip().is_unspecified()||addr.ip().is_multicast()||addr.port()==0{return Err("explicit unicast endpoint required".into());}
-  return Ok(Contact::new(id.public_certificate(),&[addr])?.encode());
+  return Ok(Contact::signed(id,&[addr])?.encode());
  }
  let mut fields=command.splitn(5,'\n');
  let op=fields.next().unwrap_or("");

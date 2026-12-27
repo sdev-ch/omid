@@ -73,6 +73,7 @@ dependencies = [
  "rcgen",
  "ring",
  "rustls",
+ "rustls-webpki",
  "zeroize",
 ]
 

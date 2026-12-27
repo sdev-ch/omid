@@ -25,3 +25,5 @@ Android emulator: JNI local proof only. ARM64 APK build: cross-compilation only 
 
 ## Split manual laboratory (new CI required)
 Web and the bundled Android WebView expose the same laboratory under Connect. On B create a signed challenge. A creates a normal text invitation, pastes B's challenge, inspects it and enters B's independently verified fingerprint. A protects the invitation and privately transfers both text fragments to B; B recovers into its received invitation field, then verifies A and confirms as usual. Transfer reply using existing pairing. This tests cryptographic composition, not optical/audio hardware. Use two foreground devices; backgrounding clears lab material. New palette and official AIO SVG are bundled. No production use or sensor-ready claim.
+
+Security revision: regenerate both Rust contact cards after upgrading; version 1 cards are refused. Signed version 2 cards expire after 24 hours. Signature protects address integrity, not physical ownership. Compare full fingerprint independently before testing. APK requires all automated gates; still debug, not a production release.
