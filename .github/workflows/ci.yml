@@ -48,13 +48,6 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable
-      - run: cargo test --manifest-path native/Cargo.toml
-      - run: cargo check --manifest-path native/Cargo.toml --all-targets
-      - name: Export generated dependency lock for review
-        if: matrix.os == 'ubuntu-24.04'
-        shell: bash
-        run: |
-          echo OMID_LOCK_BEGIN
-          cat native/Cargo.lock
-          echo OMID_LOCK_END
+      - run: rustup toolchain install 1.101.0 --profile minimal
+      - run: cargo +1.101.0 test --locked --manifest-path native/Cargo.toml
+      - run: cargo +1.101.0 check --locked --manifest-path native/Cargo.toml --all-targets
