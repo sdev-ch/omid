@@ -30,3 +30,5 @@ Security revision: regenerate both Rust contact cards after upgrading; version 1
 
 ## Simple pairing guide
 See [French quick start](QUICKSTART-FR.md). The same guide is visible in the WebRTC client in all three languages. Do not create an invitation on both devices. Only A creates, B verifies and replies, A verifies the reply. The Split laboratory is optional. Sensor pairing remains unavailable.
+
+The initial ee2c62a validated APK is distributed permanently at https://github.com/sdev-ch/omid/releases/tag/v0.1.0-field-ee2c62a ; publication run https://github.com/sdev-ch/omid/actions/runs/52132011639 verified exact CI source and SHA256. This is the older preview; new blue UX requires new validated build. Native pane follows language/theme selected in WebRTC on entry.

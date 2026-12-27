@@ -5,6 +5,11 @@ import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class RustProofTest {
+    @Test public void nativeLocaleSelectionIsIsolated() {
+        assertEquals("Français",MainActivity.choose("fr","English","Français","العربية"));
+        assertEquals("العربية",MainActivity.choose("ar","English","Français","العربية"));
+        assertEquals("English",MainActivity.choose("en","English","Français","العربية"));
+    }
     @Test public void nativeCoreActuallyExecutes() {
         String proof=NativeBridge.call("proof");
         assertTrue(proof,proof.startsWith("PASS"));
