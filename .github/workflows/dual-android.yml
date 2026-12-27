@@ -64,30 +64,63 @@ jobs:
           assert all(a.read(n)==b.read(n) for n in files(a))
           print("PASS published APK payload unchanged; only test signing changed")
           PY
-      - name: Start two independent Android virtual devices
+      - name: Start two independent Android virtual devices and run UI test
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dual-android-evidence
-          "$ANDROID_HOME/emulator/emulator" -version > dual-android-evidence/emulator-version.txt 2>&1
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/omid-avds"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/omid-android-user"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME" "$HOME/.android/avd"
+          emu="$ANDROID_HOME/emulator/emulator"
+          "$emu" -version > dual-android-evidence/emulator-version.txt 2>&1
+          "$emu" -accel-check | tee dual-android-evidence/acceleration.txt
+          adb start-server
           for avd in omid_a omid_b; do
-            echo no | avdmanager create avd -n "$avd" -k "system-images;android-35;google_apis;x86_64" --force
+            printf 'no\n' | avdmanager create avd --name "$avd" --package "system-images;android-35;google_apis;x86_64" --path "$ANDROID_AVD_HOME/$avd.avd" --force
+            # SDK tools have historically used different Android home variables.
+            # Locate the actual profile and normalize only its descriptor location.
+            test -f "$ANDROID_AVD_HOME/$avd.avd/config.ini"
+            if [ ! -f "$ANDROID_AVD_HOME/$avd.ini" ]; then
+              printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/$avd.avd" > "$ANDROID_AVD_HOME/$avd.ini"
+            fi
+            test -s "$ANDROID_AVD_HOME/$avd.ini"
           done
+          "$emu" -list-avds | tee dual-android-evidence/avd-list.txt
+          grep -Fx omid_a dual-android-evidence/avd-list.txt
+          grep -Fx omid_b dual-android-evidence/avd-list.txt
+          pids=()
+          cleanup() {
+            adb devices -l > dual-android-evidence/adb-devices.txt || true
+            for serial in emulator-5554 emulator-5556; do
+              adb -s "$serial" logcat -d -t 200 > "dual-android-evidence/$serial-logcat.txt" 2>&1 || true
+              adb -s "$serial" emu kill >/dev/null 2>&1 || true
+            done
+            for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+          }
+          trap cleanup EXIT
           for pair in "omid_a 5554" "omid_b 5556"; do
             read -r avd port <<< "$pair"
-            nohup "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port "$port" -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-audio -memory 1536 -cores 2 > "dual-android-evidence/$avd-boot.txt" 2>&1 &
+            "$emu" -avd "$avd" -port "$port" -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-audio -memory 1536 -cores 2 > "dual-android-evidence/$avd-boot.txt" 2>&1 &
+            pids+=("$!")
           done
-          for serial in emulator-5554 emulator-5556; do
-            timeout 240 adb -s "$serial" wait-for-device
-            for i in $(seq 1 120); do
-              if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
-              sleep 2
+          for i in $(seq 1 180); do
+            for pid in "${pids[@]}"; do
+              if ! kill -0 "$pid" 2>/dev/null; then cat dual-android-evidence/omid_*-boot.txt; exit 1; fi
             done
-            test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+            a=$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            b=$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            if [ "$a" = 1 ] && [ "$b" = 1 ]; then break; fi
+            sleep 2
+          done
+          test "$a" = 1 && test "$b" = 1
+          adb devices -l
+          for serial in emulator-5554 emulator-5556; do
             adb -s "$serial" shell settings put global window_animation_scale 0
             adb -s "$serial" shell settings put global transition_animation_scale 0
             adb -s "$serial" shell settings put global animator_duration_scale 0
           done
-      - name: Execute actual UI journey and capture screenshots
-        run: python3 tests/dual-android.py
+          python3 tests/dual-android.py
       - name: Collect screenshots and result even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
