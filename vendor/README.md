@@ -1,0 +1,2 @@
+# Local QR dependencies
+Bundled, no CDN or network calls. qrcode-generator (MIT), upstream commit 83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8, https://github.com/kazuhikoarase/qrcode-generator ; jsQR (Apache-2.0), upstream commit 8e6a036beafa7053dd44b1b76ac578d22b1b3311, https://github.com/cozmo/jsQR . Preserve included license files and upstream copyright. The AIO mark is extracted from the official sdev-ch/aio index.html blob dd431544f5dbdd02df46b3c90d9a092f899a8b52; its four path geometries are unchanged. Color is applied in the UI via a CSS mask.
